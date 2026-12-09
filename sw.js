@@ -1,6 +1,6 @@
 // Nossas contas · service worker: deixa o app abrir sem internet.
 // Ao publicar uma versão nova, aumente o número da VERSAO.
-const VERSAO = "nc-v1";
+const VERSAO = "nc-v2";
 const BASE = ["./", "index.html", "manifest.webmanifest", "supabase.js", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
