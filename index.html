@@ -97,12 +97,12 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .mc .n{font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
 .mc .v{font-family:Fraunces,serif;font-size:27px;font-weight:600}
 .mc .io{font-size:13px;color:var(--mut);line-height:1.45}
-.mc.cur{background:var(--pet);color:var(--on);border-color:var(--pet)}.mc.cur .n,.mc.cur .io{color:var(--onm)}.mc.cur .kbar{background:rgba(255,255,255,.14)}.mc.cur .v.out{color:#ffb3a3}
+.mc.cur{border:3px solid var(--k-fixos);box-shadow:0 6px 18px rgba(13,74,82,.14)}.mc.cur .n{color:var(--k-fixos);font-weight:600}
+.mc.quit{filter:grayscale(1);opacity:.82}.mc.quit:hover{filter:none;opacity:1}
 .mc.fut{background:transparent;border-style:dashed}
 .kbar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;display:flex}.kbar i{display:block;height:100%}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mut)}
 .chip.ok{background:var(--okbg);color:var(--in)}.chip.warn{background:var(--ambbg);color:var(--amb)}.chip.bad{background:var(--coralbg);color:var(--coral)}
-.mc.cur .chip{background:rgba(255,255,255,.14);color:var(--on)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:14px 0 0}
 </style>
 <section id="vHome" style="padding-bottom:110px" hidden>
@@ -126,7 +126,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .back{border:0;background:none;color:var(--onm);font-weight:600;min-height:44px;padding:0}
 .mh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mh h2{font-size:clamp(30px,4.6vw,44px);flex:1 1 auto}
-.mhero,.mc.cur,.hero{--k-fixos:#7fd0d6}
+.mhero,.hero{--k-fixos:#7fd0d6}
 .mh .ib{color:var(--on);border-color:rgba(255,255,255,.25)}
 .msub{color:var(--onm);margin:4px 0 18px;font-size:14px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -231,6 +231,8 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 <style>
 .cofig{position:relative;height:300px}.cofig>svg{position:absolute;inset:0;width:100%;height:100%}
 .ctab td,.ctab th{padding:10px}
+.ct.cen th:not(:first-child),.ct.cen td:not(:first-child){text-align:center}
+@media(max-width:600px){.ct.cen td:not(:first-child){text-align:right}}
 </style>
 <section id="vCof" style="padding-bottom:110px" hidden>
   <div class="mhero"><div class="wrap">
@@ -486,7 +488,8 @@ function renderHome(){const t=totals(thisYm);const pf=proxFatura();const nome=no
 function card(k){const t=totals(k);const fut=k>thisYm;const pd=pendentes(k).length;
   let chip;if(fut)chip=`<span class="chip">previsto</span>`;else if(!entries(k).length)chip=`<span class="chip">sem lançamentos</span>`;else if(pd)chip=`<span class="chip warn">${pd} a pagar</span>`;else chip=`<span class="chip ok">tudo pago</span>`;
   if(t.o>t.i&&t.i)chip+=` <span class="chip bad">saiu mais do que entrou</span>`;
-  return `<button class="mc ${k===thisYm?"cur":""} ${fut?"fut":""}" data-ym="${k}"><span class="n"><span>${esc(cap(mName(k)))}${k===thisYm?" · agora":""}</span><span>${k.slice(0,4)}</span></span>
+  const quit=!fut&&entries(k).length&&!pd;
+  return `<button class="mc ${k===thisYm?"cur":""} ${fut?"fut":""} ${quit?"quit":""}" data-ym="${k}"><span class="n"><span>${esc(cap(mName(k)))}${k===thisYm?" · agora":""}</span><span>${k.slice(0,4)}</span></span>
     <span class="v num ${t.s<0?"out":""}">${brl.format(t.s)}</span>
     <span class="kbar">${kbar(t.k,t.i)}</span>
     <span class="io num">entrou ${brl.format(t.i)}<br>saiu ${brl.format(t.o)}${fut?`<br>com o dia a dia médio: <b class="${sobraEst(k,t)<0?"out":""}">${brl.format(sobraEst(k,t))}</b>`:""}</span><span>${chip}</span></button>`}
@@ -565,12 +568,14 @@ function renderCof(){const ks=allMonths();const avgD=avgDia();
   let acc=0;const rows=ks.map(k=>{const t=totals(k);const fut=k>thisYm;const s=t.s;acc=r2(acc+s);return{k,s,est:sobraEst(k,t),acc,fut}});
   const now_=rows.filter(r=>!r.fut).pop()||{acc:0};const last=rows[rows.length-1]||{acc:0,k:thisYm};const past=rows.filter(r=>r.k<thisYm);
   const media=past.length?r2(past.reduce((a,r)=>a+r.s,0)/past.length):0;
-  $("cofSub").textContent=`Tudo o que sobra em cada mês vai para a reserva. Quando falta, o valor sai dela.`+(avgD?` A reserva usa só o que já está lançado. A coluna de sobra prevista é só uma referência: ela completa os gastos do dia a dia dos meses futuros até a média dos meses fechados (${brl.format(avgD)} por mês).`:"");
+  $("cofSub").textContent=`Tudo o que sobra em cada mês vai para a reserva. Quando falta, o valor sai dela.`+(avgD?` A reserva usa só o que já está lançado. As colunas previstas são uma referência: completam os gastos do dia a dia dos meses futuros até a média dos meses fechados (${brl.format(avgD)} por mês).`:"");
   $("cofSum").innerHTML=`<div class="hs big"><div class="l">Reserva até ${esc(mName(thisYm))}</div><div class="v num">${brl.format(now_.acc)}</div><small>contando a sobra prevista deste mês</small></div>
     <div class="hs"><div class="l">Média que sobrou por mês</div><div class="v num">${brl.format(media)}</div><small>nos meses que já fecharam</small></div>
     <div class="hs"><div class="l">Previsão até ${esc(mShort(last.k))}</div><div class="v num">${brl.format(last.acc)}</div><small>com o que já está lançado</small></div>`;
   cofRows=rows;drawCof();
-  $("cofList").innerHTML=`<table class="ct stack ctab"><thead><tr><th>Mês</th><th class="r">Sobrou</th><th class="r">Reserva acumulada</th><th class="r">Sobra prevista (com dia a dia médio)</th><th></th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td data-l="Mês">${esc(cap(mLabel(r.k)))}</td><td data-l="Sobrou" class="r num ${r.s<0?"out":"in"}">${r.s>0?"+":""}${brl.format(r.s)}</td><td data-l="Reserva acumulada" class="r num" style="font-weight:600">${brl.format(r.acc)}</td><td data-l="Sobra prevista" class="r num mut">${r.fut?brl.format(r.est):"—"}</td><td data-l=""><span class="chip ${r.fut?"":r.k===thisYm?"warn":"ok"}">${r.fut?"previsto":r.k===thisYm?"em andamento":"fechado"}</span></td></tr>`).join("")}</tbody></table>`}
+  let accP=0;for(const r of rows){accP=r2(accP+(r.fut?r.est:r.s));r.accP=accP}
+  $("cofList").innerHTML=`<table class="ct stack ctab cen"><thead><tr><th>Mês</th><th>Sobra real</th><th>Reserva acumulada</th><th>Sobra prevista</th><th>Reserva acumulada prevista</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td data-l="Mês">${esc(cap(mLabel(r.k)))} ${r.fut?'<span class="chip">previsto</span>':r.k===thisYm?'<span class="chip warn">em andamento</span>':""}</td><td data-l="Sobra real" class="num ${r.s<0?"out":"in"}">${r.s>0?"+":""}${brl.format(r.s)}</td><td data-l="Reserva acumulada" class="num" style="font-weight:600">${brl.format(r.acc)}</td><td data-l="Sobra prevista" class="num mut">${r.fut?brl.format(r.est):brl.format(r.s)}</td><td data-l="Reserva acumulada prevista" class="num mut" style="font-weight:600">${brl.format(r.accP)}</td></tr>`).join("")}</tbody></table>
+  <p class="mut" style="font-size:13px;margin:10px 0 0">Sobra prevista: nos meses futuros, completa os gastos do dia a dia até a média dos meses fechados (${brl.format(avgD)}). Nos meses que já aconteceram, é igual à sobra real.</p>`}
 let cofRows=[];const cofSvg=$("cofSvg");
 function drawCof(){const W=cofSvg.clientWidth,H=cofSvg.clientHeight;if(!W||!cofRows.length)return;const L=W<520?8:64,B=26,T=12;
   const mx=Math.max(...cofRows.map(r=>r.acc),1),mn=Math.min(0,...cofRows.map(r=>r.acc));const y=v=>T+(H-T-B)*(mx-v)/(mx-mn||1);const cw=(W-L)/cofRows.length;const bw=Math.max(4,cw*.62);
