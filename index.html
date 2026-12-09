@@ -289,7 +289,7 @@ dialog::backdrop{background:rgba(5,25,28,.55)}
   <p class="mut" style="margin:0 0 8px;font-size:14px">O dia de fechamento decide em qual fatura cada compra entra.</p>
   <div id="cfCards"></div>
   <h3 style="margin:18px 0 8px">Contas fixas e entradas que repetem todo mês</h3>
-  <p class="mut" style="margin:-4px 0 8px;font-size:14px">Ao salvar, as mudanças valem para o mês atual e os seguintes. Contas já marcadas como pagas e meses passados não mudam.</p>
+  <p class="mut" style="margin:-4px 0 8px;font-size:14px">Ao salvar, o mês atual e os seguintes passam a ter exatamente estas contas: as novas entram, as alteradas mudam e as removidas saem. Contas já marcadas como pagas, meses passados e contas que você apagou de um mês específico não mudam.</p>
   <div class="fxl mut" style="font-size:12px"><span>Descrição</span><span>Valor</span><span>Pagamento</span><span>Dia</span><span></span></div>
   <div id="cfFix"></div>
   <button type="button" class="btn" id="cfAdd">+ Adicionar conta fixa</button>
@@ -602,7 +602,9 @@ $("eX").onclick=()=>$("ed").close();
 $("ef").addEventListener("submit",ev=>{ev.preventDefault();const e=edE;const v=parseV($("eV").value);if(!(v>0))return msg("Valor inválido.");
   const pn=+$("ePn").value||null,pt=+$("ePt").value||null;
   act({k:"upL",rows:[toRow({...e,d:$("eD").value.trim()||e.d,v,c:$("eC").value,dt:$("eT").value||null,g:$("eG").value,ym:$("eM").value,pn,pt,fx:$("eFx").checked})]});$("ed").close();msg("Lançamento atualizado.")});
-function del(list,txt){act({k:"delL",ids:list.map(x=>x.id)});$("ed").close();msg(txt,()=>act({k:"upL",rows:list.map(e=>({...toRow(e),autor:e.por||null,criado_em:e.em||undefined}))}))}
+function del(list,txt){const skip=new Map();for(const e of list)if(e.ym>=thisYm&&(e.fx||e.g==="fixos"||e.g==="fixa")){const p=skip.get(e.ym)||{...(mesOf(e.ym).pagos||{})};p["x:"+e.g+"|"+norm(e.d)]=true;skip.set(e.ym,p)}
+  for(const[ym,pagos]of skip)act({k:"upM",row:{mes:ym,pagos}},true);
+  act({k:"delL",ids:list.map(x=>x.id)});$("ed").close();msg(txt,()=>act({k:"upL",rows:list.map(e=>({...toRow(e),autor:e.por||null,criado_em:e.em||undefined}))}))}
 $("eDel").onclick=()=>del([edE],"Lançamento apagado.");
 $("eDelS").onclick=()=>{const l=seriesNext(edE);del(l,`${l.length} parcelas apagadas.`)};
 
@@ -620,15 +622,20 @@ $("cf").addEventListener("submit",ev=>{ev.preventDefault();const cartoes={...(cf
   const n=propagaFixos(cfg.fixos||[],fixos);
   act({k:"upC",row:{cartoes,fixos:fixos.map(({_i,...x})=>x)}});$("cfg").close();
   msg(n?`Ajustes salvos. ${n} ${n>1?"lançamentos atualizados":"lançamento atualizado"} de ${mName(thisYm)} em diante.`:"Ajustes salvos.")});
-function propagaFixos(old,neu){const ups=[],dels=[];const meses=allMonths().filter(k=>k>=thisYm&&(mesOf(k).fixos_ok||entries(k).some(e=>e.fx||e.g==="fixos"||e.g==="fixa")));
+function propagaFixos(old,neu){const ups=[],dels=[];const isFx=e=>e.fx||e.g==="fixos"||e.g==="fixa";
+  const meses=allMonths().filter(k=>k>=thisYm&&(mesOf(k).fixos_ok||entries(k).some(isFx)));
   const same=(a,b)=>a.t===b.t&&a.g===b.g&&a.d===b.d&&r2(a.v)===r2(b.v)&&(a.dia||null)===(b.dia||null)&&a.c===b.c;
-  for(const ym of meses){const[y,m]=ym.split("-").map(Number);const used=new Set();const es=entries(ym).filter(e=>e.fx||e.g==="fixos"||e.g==="fixa");
+  for(const ym of meses){const[y,m]=ym.split("-").map(Number);const used=new Set();const es=entries(ym).filter(isFx);const pg=mesOf(ym).pagos||{};
     const find=o=>es.find(e=>!used.has(e.id)&&e.t===o.t&&e.g===o.g&&norm(e.d)===norm(o.d));
-    old.forEach((o,i)=>{const e=find(o);if(!e)return;used.add(e.id);const nw=neu.find(x=>x._i===i);
-      if(e.t==="out"&&itemPay(e)&&isPaid(e))return;if(groupPay(e.g)&&mesOf(ym).pagos?.[e.g])return;
-      if(!nw){dels.push(e.id);return}if(same(o,nw))return;
-      ups.push(toRow({...e,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:nw.dia?`${y}-${pad(m)}-${pad(Math.min(nw.dia,daysIn(y,m)))}`:e.dt}))});
-    for(const nw of neu)if(nw._i==null)ups.push(toRow({id:uuid(),ym,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:nw.dia?`${y}-${pad(m)}-${pad(Math.min(nw.dia,daysIn(y,m)))}`:null,fx:1}))}
+    const locked=e=>(e.t==="out"&&itemPay(e)&&isPaid(e))||(groupPay(e.g)&&pg[e.g]);
+    const dtOf=(x,e)=>x.dia?`${y}-${pad(m)}-${pad(Math.min(x.dia,daysIn(y,m)))}`:(e?e.dt:null);
+    for(const nw of neu){const o=nw._i!=null?old[nw._i]:null;let e=o?find(o):null;if(!e)e=find(nw);
+      if(e){used.add(e.id);if(locked(e))continue;const ref=o&&norm(e.d)===norm(o.d)?o:null;
+        if(ref&&same(ref,nw))continue;if(!ref&&e.d===nw.d&&r2(e.v)===r2(nw.v)&&e.c===nw.c)continue;
+        ups.push(toRow({...e,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:dtOf(nw,e),fx:true}));continue}
+      if(pg["x:"+nw.g+"|"+norm(nw.d)]||(o&&pg["x:"+o.g+"|"+norm(o.d)]))continue;
+      ups.push(toRow({id:uuid(),ym,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:dtOf(nw),fx:1}))}
+    old.forEach((o,i)=>{if(neu.some(x=>x._i===i))return;const e=find(o);if(!e)return;used.add(e.id);if(!locked(e))dels.push(e.id)})}
   if(ups.length)act({k:"upL",rows:ups},true);if(dels.length)act({k:"delL",ids:dels},true);return ups.length+dels.length}
 $("cfPw").onclick=()=>{$("pwBox").hidden=false;$("pwN").focus()};
 $("pwGo").onclick=async()=>{const p=$("pwN").value;if(p.length<8)return msg("A senha precisa ter pelo menos 8 caracteres.");
