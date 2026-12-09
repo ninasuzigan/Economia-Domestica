@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: acolhedora e clara, como um caderno da casa bem cuidado.
-   IDEA: o pote da reserva: cada mês que sobra dinheiro, o pote enche.
-   PICTURE: faixa petróleo com saudação e o pote de moedas; cartões de mês com barra colorida por tipo de gasto.
+   IDEA: um caderno da casa: capa com a reserva, um cartão por mês.
+   PICTURE: faixa petróleo com saudação e a reserva em destaque; cartões de mês com barra colorida por tipo de gasto.
    COLOUR+TYPE: petróleo #0d4a52 dominante, fundo menta claro, coral para parcelas e alertas, âmbar para o dia a dia; Fraunces + Inter.
    LAYOUT: faixa de topo cheia, conteúdo até 1100px, botão + fixo no canto. */
 :root{color-scheme:light dark;--bg:light-dark(#eef4f2,#0a1416);--card:light-dark(#ffffff,#122024);--ink:light-dark(#13262a,#e6efee);--mut:light-dark(#587076,#93a9ad);--rule:light-dark(#d6e2df,#22363b);--soft:light-dark(#e4eeeb,#182b30);
@@ -81,15 +81,14 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 
 <style>
 .hero{background:var(--pet);color:var(--on);border-radius:0 0 28px 28px;margin-bottom:8px}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center;padding-top:26px;padding-bottom:30px}
+.hero .wrap{padding-top:26px;padding-bottom:30px}
 .hero .hi{font-size:15px;color:var(--onm)}
 .hero h2{font-size:clamp(30px,4.6vw,46px);margin:4px 0 6px}
 .hero .lead{color:var(--onm);margin:0 0 18px;max-width:46ch}
-.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:860px}
 .hs{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
 .hs .l{font-size:12px;color:var(--onm)}.hs .v{font-size:19px;font-weight:600}
-.jar{width:100%;max-width:260px;justify-self:center;aspect-ratio:1/1.05}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.jar{max-width:170px;order:-1}.hstats{grid-template-columns:1fr 1fr}.hs:last-child{grid-column:1/-1}}
+@media(max-width:760px){.hstats{grid-template-columns:1fr 1fr}.hs:last-child{grid-column:1/-1}}
 .yr{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yr h2{font-size:28px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px}
 .mc{text-align:left;border:1px solid var(--rule);border-radius:18px;background:var(--card);padding:16px;display:grid;gap:8px;transition:transform .15s}
@@ -113,7 +112,6 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
       <p class="lead" id="hLead"></p>
       <div class="hstats" id="hStats"></div>
     </div>
-    <svg class="jar" id="jar" viewBox="0 0 200 210" role="img" aria-label="Pote da reserva"></svg>
   </div></div>
   <div class="wrap">
     <div class="legend"><span><i class="dot" style="background:var(--k-fixos)"></i>Contas fixas</span><span><i class="dot" style="background:var(--k-parc)"></i>Parcelas</span><span><i class="dot" style="background:var(--k-dia)"></i>Dia a dia</span><span>A barra mostra quanto da entrada de cada mês foi para cada tipo de gasto.</span></div>
@@ -291,6 +289,7 @@ dialog::backdrop{background:rgba(5,25,28,.55)}
   <p class="mut" style="margin:0 0 8px;font-size:14px">O dia de fechamento decide em qual fatura cada compra entra.</p>
   <div id="cfCards"></div>
   <h3 style="margin:18px 0 8px">Contas fixas e entradas que repetem todo mês</h3>
+  <p class="mut" style="margin:-4px 0 8px;font-size:14px">Ao salvar, as mudanças valem para o mês atual e os seguintes. Contas já marcadas como pagas e meses passados não mudam.</p>
   <div class="fxl mut" style="font-size:12px"><span>Descrição</span><span>Valor</span><span>Pagamento</span><span>Dia</span><span></span></div>
   <div id="cfFix"></div>
   <button type="button" class="btn" id="cfAdd">+ Adicionar conta fixa</button>
@@ -453,17 +452,11 @@ function monthOpts(sel){const s=new Set([...allMonths(),cur,sel]);for(let k=-3;k
 function proxFatura(){const nx=addM(thisYm,1);const es=entries(nx).filter(e=>isCard(e.g));const novas=es.filter(e=>!e.fx&&(!e.pt||e.pn===1)).reduce((s,e)=>s+e.v,0);return{nx,tot:es.reduce((s,e)=>s+e.v,0),novas}}
 
 /* ---------- tela inicial ---------- */
-function drawJar(fill){const h=150*Math.max(0,Math.min(1,fill));const y=185-h;let coins="";
-  for(let i=0;i<Math.floor(h/16);i++){const cy=181-i*16;coins+=`<ellipse cx="${100+((i%3)-1)*14}" cy="${cy}" rx="34" ry="8" fill="#f2bd5a" stroke="#c98a1c" stroke-width="2"/>`}
-  $("jar").innerHTML=`<rect x="70" y="8" width="60" height="18" rx="6" fill="#e0674f"/><path d="M58 30 h84 q10 0 10 12 v4 q18 10 18 40 v88 q0 22 -22 22 h-96 q-22 0 -22 -22 v-88 q0 -30 18 -40 v-4 q0 -12 10 -12z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.55)" stroke-width="3"/>
-   <clipPath id="jc"><path d="M48 50 q-18 10 -18 36 v88 q0 20 20 20 h100 q20 0 20 -20 v-88 q0 -26 -18 -36z"/></clipPath><g clip-path="url(#jc)"><rect x="30" y="${y}" width="140" height="${h+10}" fill="rgba(242,189,90,.22)"/>${coins}</g>
-   <path d="M60 70 q-8 30 0 70" stroke="rgba(255,255,255,.45)" stroke-width="5" fill="none" stroke-linecap="round"/>`}
 function renderHome(){const t=totals(thisYm);const pf=proxFatura();const nome=nomes[me]||"";const h=now.getHours();
   $("hHi").textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+(nome?`, ${nome}`:"");
   const res=reserva(thisYm);$("hTitle").textContent=`Reserva de ${brl.format(res)}`;
   $("hLead").textContent=t.s>=0?`Em ${mName(thisYm)}, a previsão é sobrar ${brl.format(t.s)} para guardar.`:`Em ${mName(thisYm)}, a previsão é faltar ${brl.format(-t.s)}: vai sair da reserva.`;
   $("hStats").innerHTML=`<div class="hs"><div class="l">Entra em ${esc(mName(thisYm))}</div><div class="v num">${brl.format(t.i)}</div></div><div class="hs"><div class="l">Sai em ${esc(mName(thisYm))}</div><div class="v num">${brl.format(t.o)}</div></div><div class="hs"><div class="l">Faturas de ${esc(mName(pf.nx))} até agora</div><div class="v num">${brl.format(pf.tot)}</div></div>`;
-  drawJar(Math.max(.1,Math.min(1,res/Math.max(t.i,1))));
   const ks=allMonths();const years=[...new Set(ks.map(k=>k.slice(0,4)))];
   $("homeMonths").innerHTML=years.map(y=>{const ms=ks.filter(k=>k.startsWith(y));const ys=ms.reduce((s,k)=>s+totals(k).s,0);
     return `<div class="yr"><h2>${y}</h2><span class="mut num">${ms.some(k=>k>thisYm)?"sobra prevista":"sobrou"} no ano: ${brl.format(ys)}</span></div><div class="mg">${ms.map(card).join("")}</div>`}).join("")}
@@ -614,16 +607,29 @@ $("eDel").onclick=()=>del([edE],"Lançamento apagado.");
 $("eDelS").onclick=()=>{const l=seriesNext(edE);del(l,`${l.length} parcelas apagadas.`)};
 
 /* ---------- ajustes ---------- */
-function fxRow(x){const out=x.t!=="in";return `<div class="fxl" data-t="${out?"out":"in"}" data-c="${esc(x.c||"")}"><input value="${esc(x.d)}" aria-label="Descrição"><input value="${esc(fmtV(+x.v||0))}" inputmode="decimal" aria-label="Valor"><select aria-label="Pagamento">${opts(out?GRP_OUT:GRP_IN,x.g)}</select><input type="number" min="1" max="31" value="${esc(x.dia||"")}" aria-label="Dia"><button type="button" class="ib" data-rm aria-label="Remover">×</button></div>`}
+function fxRow(x,i){const out=x.t!=="in";return `<div class="fxl" data-t="${out?"out":"in"}" data-c="${esc(x.c||"")}" data-i="${i??""}"><input value="${esc(x.d)}" aria-label="Descrição"><input value="${esc(fmtV(+x.v||0))}" inputmode="decimal" aria-label="Valor"><select aria-label="Pagamento">${opts(out?GRP_OUT:GRP_IN,x.g)}</select><input type="number" min="1" max="31" value="${esc(x.dia||"")}" aria-label="Dia"><button type="button" class="ib" data-rm aria-label="Remover">×</button></div>`}
 $("cfgBtn").onclick=()=>{$("cfCards").innerHTML=GRP_OUT.filter(([g])=>isCard(g)).map(([g,n])=>`<div class="fxl" style="grid-template-columns:minmax(0,1fr) 120px 120px" data-g="${g}"><span>${esc(n.replace("Cartão ",""))}</span><label class="mut" style="font-size:13px">fecha <input type="number" min="1" max="31" value="${esc(cfg.cartoes[g].fecha)}" style="width:60px"></label><label class="mut" style="font-size:13px">vence <input type="number" min="1" max="31" value="${esc(cfg.cartoes[g].vence)}" style="width:60px"></label></div>`).join("");
-  $("cfFix").innerHTML=(cfg.fixos||[]).map(fxRow).join("");$("cfWho").textContent=`Conectada como ${whoName(me)} (${me}).`;$("pwBox").hidden=true;$("cfg").showModal()};
-$("cfAdd").onclick=()=>$("cfFix").insertAdjacentHTML("beforeend",fxRow({t:"out",g:"pix",d:"",v:0,c:""}));
+  $("cfFix").innerHTML=(cfg.fixos||[]).map((x,i)=>fxRow(x,i)).join("");$("cfWho").textContent=`Conectada como ${whoName(me)} (${me}).`;$("pwBox").hidden=true;$("cfg").showModal()};
+$("cfAdd").onclick=()=>{$("cfFix").insertAdjacentHTML("beforeend",fxRow({t:"out",g:"pix",d:"",v:0,c:""},null));$("cfFix").lastElementChild.querySelector("input").focus()};
 $("cfFix").addEventListener("click",e=>{if(e.target.closest("[data-rm]"))e.target.closest(".fxl").remove()});
 $("cfX").onclick=()=>$("cfg").close();
 $("cf").addEventListener("submit",ev=>{ev.preventDefault();const cartoes={...(cfg.cartoes||{})};
   $("cfCards").querySelectorAll("[data-g]").forEach(r=>{const[a,b]=r.querySelectorAll("input");cartoes[r.dataset.g]={fecha:+a.value||1,vence:+b.value||1}});
-  const fixos=[...$("cfFix").querySelectorAll(".fxl")].map(r=>{const[d,v,,dia]=r.querySelectorAll("input");const t=r.dataset.t;const desc=d.value.trim();return{t,g:r.querySelector("select").value,d:desc,v:parseV(v.value)||0,c:r.dataset.c||guessCat(desc,t)||(t==="in"?"Extras":"Outros"),dia:+dia.value||null}}).filter(x=>x.d&&x.v>0);
-  act({k:"upC",row:{cartoes,fixos}});$("cfg").close();msg("Ajustes salvos.")});
+  const fixos=[...$("cfFix").querySelectorAll(".fxl")].map(r=>{const[d,v,dia]=r.querySelectorAll("input");const t=r.dataset.t;const desc=d.value.trim();const g=r.querySelector("select").value;
+    const keepC=r.dataset.c;return{_i:r.dataset.i===""?null:+r.dataset.i,t,g,d:desc,v:parseV(v.value)||0,c:keepC||guessCat(desc,t)||(t==="in"?"Extras":"Outros"),dia:Math.min(31,Math.max(0,+dia.value||0))||null}}).filter(x=>x.d&&x.v>0);
+  const n=propagaFixos(cfg.fixos||[],fixos);
+  act({k:"upC",row:{cartoes,fixos:fixos.map(({_i,...x})=>x)}});$("cfg").close();
+  msg(n?`Ajustes salvos. ${n} ${n>1?"lançamentos atualizados":"lançamento atualizado"} de ${mName(thisYm)} em diante.`:"Ajustes salvos.")});
+function propagaFixos(old,neu){const ups=[],dels=[];const meses=allMonths().filter(k=>k>=thisYm&&(mesOf(k).fixos_ok||entries(k).some(e=>e.fx||e.g==="fixos"||e.g==="fixa")));
+  const same=(a,b)=>a.t===b.t&&a.g===b.g&&a.d===b.d&&r2(a.v)===r2(b.v)&&(a.dia||null)===(b.dia||null)&&a.c===b.c;
+  for(const ym of meses){const[y,m]=ym.split("-").map(Number);const used=new Set();const es=entries(ym).filter(e=>e.fx||e.g==="fixos"||e.g==="fixa");
+    const find=o=>es.find(e=>!used.has(e.id)&&e.t===o.t&&e.g===o.g&&norm(e.d)===norm(o.d));
+    old.forEach((o,i)=>{const e=find(o);if(!e)return;used.add(e.id);const nw=neu.find(x=>x._i===i);
+      if(e.t==="out"&&itemPay(e)&&isPaid(e))return;if(groupPay(e.g)&&mesOf(ym).pagos?.[e.g])return;
+      if(!nw){dels.push(e.id);return}if(same(o,nw))return;
+      ups.push(toRow({...e,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:nw.dia?`${y}-${pad(m)}-${pad(Math.min(nw.dia,daysIn(y,m)))}`:e.dt}))});
+    for(const nw of neu)if(nw._i==null)ups.push(toRow({id:uuid(),ym,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:nw.dia?`${y}-${pad(m)}-${pad(Math.min(nw.dia,daysIn(y,m)))}`:null,fx:1}))}
+  if(ups.length)act({k:"upL",rows:ups},true);if(dels.length)act({k:"delL",ids:dels},true);return ups.length+dels.length}
 $("cfPw").onclick=()=>{$("pwBox").hidden=false;$("pwN").focus()};
 $("pwGo").onclick=async()=>{const p=$("pwN").value;if(p.length<8)return msg("A senha precisa ter pelo menos 8 caracteres.");
   const{error}=await sb.auth.updateUser({password:p});if(error){console.error(error);msg("Não foi possível trocar a senha. Verifique a internet.")}else{$("pwN").value="";$("pwBox").hidden=true;msg("Senha alterada.")}};
