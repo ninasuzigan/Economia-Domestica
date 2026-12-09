@@ -68,12 +68,13 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-size:34px;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.25);z-index:6}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;z-index:9;max-width:92vw}
 .toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:32px}
-@media(max-width:600px){.hb-txt{display:none}.sync span{display:none}}
+@media(max-width:600px){.hb-txt{display:none}.sync span{display:none}header .brand b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header .wrap{gap:6px}header .hb{padding:0 10px}}
 </style>
 <header><div class="wrap">
   <button class="brand" id="home" aria-label="Início"><img src="icon-192.png" alt=""><b>Economia Doméstica</b></button>
   <span class="sync" id="sync" role="status"><i></i><span id="syncTxt">Conectando…</span></span>
   <button class="hb" id="instBtn" hidden>Instalar</button>
+  <button class="hb" id="cofBtn" aria-label="Cofrinho"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v7M6 6.3c0-.8.9-1.3 2-1.3s2 .5 2 1.3-.9 1.2-2 1.4-2 .6-2 1.4.9 1.3 2 1.3 2-.5 2-1.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span class="hb-txt">&nbsp;Cofrinho</span></button>
   <button class="hb" id="compBtn" aria-label="Compromissos futuros">⧗<span class="hb-txt">&nbsp;Compromissos</span></button>
   <button class="hb" id="cfgBtn" aria-label="Ajustes">⚙<span class="hb-txt">&nbsp;Ajustes</span></button>
 </div></header>
@@ -88,7 +89,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:860px}
 .hs{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
 .hs .l{font-size:12px;color:var(--onm)}.hs .v{font-size:19px;font-weight:600}
-@media(max-width:760px){.hstats{grid-template-columns:1fr 1fr}.hs:last-child{grid-column:1/-1}}
+@media(max-width:760px){.hstats{grid-template-columns:1fr 1fr}.hstats .hs:last-child{grid-column:1/-1}}
 .yr{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yr h2{font-size:28px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px}
 .mc{text-align:left;border:1px solid var(--rule);border-radius:18px;background:var(--card);padding:16px;display:grid;gap:8px;transition:transform .15s}
@@ -129,7 +130,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .mh .ib{color:var(--on);border-color:rgba(255,255,255,.25)}
 .msub{color:var(--onm);margin:4px 0 18px;font-size:14px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.sum .hs .v{font-size:24px}.sum .hs small{display:block;color:var(--onm);font-size:13px;margin-top:2px}
+.sum .hs .v{font-size:clamp(18px,5.2vw,24px)}.sum .hs small{display:block;color:var(--onm);font-size:13px;margin-top:2px}
 .sum .big{background:rgba(255,255,255,.14)}
 .mhero .kbar{margin-top:16px;background:rgba(255,255,255,.14);height:12px}
 .kleg{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--onm)}
@@ -224,6 +225,26 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
     <div class="panel" style="margin-top:18px" id="compFree"></div>
     <h3 style="margin:28px 0 8px;font-size:20px" class="serif">Parcelas em andamento</h3>
     <div id="compList"></div>
+  </div>
+</section>
+
+<style>
+.cofig{position:relative;height:300px}.cofig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctab td,.ctab th{padding:10px}
+</style>
+<section id="vCof" style="padding-bottom:110px" hidden>
+  <div class="mhero"><div class="wrap">
+    <button class="back" id="backHome3">← Todos os meses</button>
+    <h2 style="font-size:clamp(30px,4.6vw,44px)">Cofrinho</h2>
+    <p class="msub" id="cofSub">Tudo o que sobra em cada mês vai para a reserva.</p>
+    <div class="sum" id="cofSum"></div>
+  </div></div>
+  <div class="wrap">
+    <div class="panel" style="margin-top:18px"><h3 style="margin-bottom:4px">Reserva acumulada mês a mês</h3>
+      <p class="mut" style="margin:0 0 10px;font-size:14px">Barras cheias: meses que já aconteceram. Barras claras: previsão com as contas fixas e parcelas já lançadas.</p>
+      <div class="cofig"><svg id="cofSvg" role="img" aria-label="Reserva acumulada por mês"></svg></div></div>
+    <h3 style="margin:28px 0 8px;font-size:20px" class="serif">Quanto entrou no cofrinho em cada mês</h3>
+    <div id="cofList"></div>
   </div>
 </section>
 
@@ -438,14 +459,14 @@ async function load(){try{const d=await fetchAll();online=true;
 /* ---------- navegação ---------- */
 function route(){const h=location.hash.slice(1);
   if(/^mes-\d{4}-\d{2}$/.test(h)){if(view!=="mes"||cur!==h.slice(4)){kindF="";fCat=""}view="mes";cur=h.slice(4)}
-  else if(h==="compromissos")view="comp";else view="home";
+  else if(h==="compromissos")view="comp";else if(h==="cofrinho")view="cof";else view="home";
   render();scrollTo(0,0)}
 const goMes=ym=>{location.hash="mes-"+ym};
 addEventListener("hashchange",route);
 
 /* ---------- desenho: geral ---------- */
-function render(){$("vHome").hidden=view!=="home";$("vMes").hidden=view!=="mes";$("vComp").hidden=view!=="comp";setSync();
-  if(view==="home")renderHome();else if(view==="mes")renderMes();else renderComp()}
+function render(){$("vHome").hidden=view!=="home";$("vMes").hidden=view!=="mes";$("vComp").hidden=view!=="comp";$("vCof").hidden=view!=="cof";setSync();
+  if(view==="home")renderHome();else if(view==="mes")renderMes();else if(view==="cof")renderCof();else renderComp()}
 function whoName(e){if(!e)return "Planilha";return nomes[e]||e.split("@")[0]}
 function opts(list,sel){return list.map(([v,l])=>`<option value="${esc(v)}"${v===sel?" selected":""}>${esc(l)}</option>`).join("")}
 function monthOpts(sel){const s=new Set([...allMonths(),cur,sel]);for(let k=-3;k<=24;k++)s.add(addM(cur,k));return opts([...s].filter(Boolean).sort().map(m=>[m,mLabel(m)]),sel)}
@@ -454,8 +475,8 @@ function proxFatura(){const nx=addM(thisYm,1);const es=entries(nx).filter(e=>isC
 /* ---------- tela inicial ---------- */
 function renderHome(){const t=totals(thisYm);const pf=proxFatura();const nome=nomes[me]||"";const h=now.getHours();
   $("hHi").textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+(nome?`, ${nome}`:"");
-  const res=reserva(thisYm);$("hTitle").textContent=`Reserva de ${brl.format(res)}`;
-  $("hLead").textContent=t.s>=0?`Em ${mName(thisYm)}, a previsão é sobrar ${brl.format(t.s)} para guardar.`:`Em ${mName(thisYm)}, a previsão é faltar ${brl.format(-t.s)}: vai sair da reserva.`;
+  $("hTitle").textContent=cap(mLabel(thisYm));
+  $("hLead").textContent=t.s>=0?`A previsão é sobrar ${brl.format(t.s)} este mês.`:`A previsão é faltar ${brl.format(-t.s)} este mês.`;
   $("hStats").innerHTML=`<div class="hs"><div class="l">Entra em ${esc(mName(thisYm))}</div><div class="v num">${brl.format(t.i)}</div></div><div class="hs"><div class="l">Sai em ${esc(mName(thisYm))}</div><div class="v num">${brl.format(t.o)}</div></div><div class="hs"><div class="l">Faturas de ${esc(mName(pf.nx))} até agora</div><div class="v num">${brl.format(pf.tot)}</div></div>`;
   const ks=allMonths();const years=[...new Set(ks.map(k=>k.slice(0,4)))];
   $("homeMonths").innerHTML=years.map(y=>{const ms=ks.filter(k=>k.startsWith(y));const ys=ms.reduce((s,k)=>s+totals(k).s,0);
@@ -532,10 +553,33 @@ $("tLanc").addEventListener("click",ev=>{const k=ev.target.closest("[data-kf]");
   const li=ev.target.closest("li[data-id]");if(li)openEd(li.dataset.id)});
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderMes()});
 $("prev").onclick=()=>goMes(addM(cur,-1));$("next").onclick=()=>goMes(addM(cur,1));
-$("backHome").onclick=$("backHome2").onclick=$("home").onclick=()=>{location.hash="inicio"};
-$("compBtn").onclick=()=>{location.hash="compromissos"};
+$("backHome").onclick=$("backHome2").onclick=$("backHome3").onclick=$("home").onclick=()=>{location.hash="inicio"};
+$("compBtn").onclick=()=>{location.hash="compromissos"};$("cofBtn").onclick=()=>{location.hash="cofrinho"};
 function fixRows(ym){const[y,m]=ym.split("-").map(Number);return(cfg.fixos||[]).map(x=>toRow({id:uuid(),ym,t:x.t,g:x.g,d:x.d,v:x.v,c:x.c,dt:x.dia?`${y}-${pad(m)}-${pad(Math.min(x.dia,daysIn(y,m)))}`:null,fx:1}))}
 function lancarFixos(ym,quiet){act({k:"upL",rows:fixRows(ym)},true);act({k:"upM",row:{mes:ym,fixos_ok:true}},quiet);if(!quiet)msg("Contas fixas lançadas em "+mLabel(ym))}
+
+/* ---------- cofrinho ---------- */
+function renderCof(){const ks=allMonths();const fech=ks.filter(k=>k<thisYm&&entries(k).length);const avgDia=fech.length?r2(fech.reduce((a,k)=>a+totals(k).k.dia,0)/fech.length):0;
+  let acc=0;const rows=ks.map(k=>{const t=totals(k);const fut=k>thisYm;const est=fut?Math.max(0,r2(avgDia-t.k.dia)):0;const s=r2(t.s-est);acc=r2(acc+s);return{k,s,acc,fut,est}});
+  const now_=rows.filter(r=>!r.fut).pop()||{acc:0};const last=rows[rows.length-1]||{acc:0,k:thisYm};const past=rows.filter(r=>r.k<thisYm);
+  const media=past.length?r2(past.reduce((a,r)=>a+r.s,0)/past.length):0;
+  $("cofSub").textContent=`Tudo o que sobra em cada mês vai para a reserva. Quando falta, o valor sai dela.`+(avgDia?` Nos meses futuros, a previsão já desconta ${brl.format(avgDia)} de gastos do dia a dia (a média dos meses fechados), que ainda não foram lançados.`:"");
+  $("cofSum").innerHTML=`<div class="hs big"><div class="l">Reserva até ${esc(mName(thisYm))}</div><div class="v num">${brl.format(now_.acc)}</div><small>contando a sobra prevista deste mês</small></div>
+    <div class="hs"><div class="l">Média que sobrou por mês</div><div class="v num">${brl.format(media)}</div><small>nos meses que já fecharam</small></div>
+    <div class="hs"><div class="l">Previsão até ${esc(mShort(last.k))}</div><div class="v num">${brl.format(last.acc)}</div><small>se as previsões se confirmarem</small></div>`;
+  cofRows=rows;drawCof();
+  $("cofList").innerHTML=`<table class="ct stack ctab"><thead><tr><th>Mês</th><th class="r">Sobrou</th><th class="r">Reserva acumulada</th><th></th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td data-l="Mês">${esc(cap(mLabel(r.k)))}</td><td data-l="Sobrou" class="r num ${r.s<0?"out":"in"}">${r.s>0?"+":""}${brl.format(r.s)}</td><td data-l="Reserva acumulada" class="r num" style="font-weight:600">${brl.format(r.acc)}</td><td data-l=""><span class="chip ${r.fut?"":r.k===thisYm?"warn":"ok"}">${r.fut?"previsto":r.k===thisYm?"em andamento":"fechado"}</span></td></tr>`).join("")}</tbody></table>`}
+let cofRows=[];const cofSvg=$("cofSvg");
+function drawCof(){const W=cofSvg.clientWidth,H=cofSvg.clientHeight;if(!W||!cofRows.length)return;const L=W<520?8:64,B=26,T=12;
+  const mx=Math.max(...cofRows.map(r=>r.acc),1),mn=Math.min(0,...cofRows.map(r=>r.acc));const y=v=>T+(H-T-B)*(mx-v)/(mx-mn||1);const cw=(W-L)/cofRows.length;const bw=Math.max(4,cw*.62);
+  let s="";const step=mx>100000?50000:mx>40000?20000:mx>10000?5000:1000;
+  if(W>=520)for(let v=0;v<=mx;v+=step)s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v>=1000?(v/1000)+" mil":v}</text>`;
+  cofRows.forEach((r,i)=>{const x=L+cw*i+(cw-bw)/2;const y0=y(0),y1=y(r.acc);const top=Math.min(y0,y1),hh=Math.max(1,Math.abs(y1-y0));
+    s+=r.fut?`<rect x="${x}" y="${top}" width="${bw}" height="${hh}" rx="3" fill="var(--okbg)" stroke="var(--in)" stroke-dasharray="3 3"/>`:`<rect x="${x}" y="${top}" width="${bw}" height="${hh}" rx="3" fill="${r.k===thisYm?"var(--amb)":"var(--pet2)"}"/>`;
+    s+=`<rect x="${L+cw*i}" y="0" width="${cw}" height="${H}" fill="transparent"><title>${esc(cap(mLabel(r.k)))}: reserva ${esc(brl.format(r.acc))}</title></rect>`;
+    const show=W>=520?(cofRows.length<=16||i%2===0):(i%4===0);if(show||r.k===thisYm)s+=`<text x="${L+cw*i+cw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--${r.k===thisYm?"ink":"mut"})" font-weight="${r.k===thisYm?700:400}">${esc(mShort(r.k))}</text>`});
+  cofSvg.innerHTML=s}
+const cofRO=new ResizeObserver(drawCof);cofRO.observe(cofSvg);
 
 /* ---------- compromissos futuros ---------- */
 function renderComp(){const ms=[];for(let i=0;i<12;i++)ms.push(addM(thisYm,i));
