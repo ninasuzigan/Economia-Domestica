@@ -91,7 +91,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .hs .l{font-size:12px;color:var(--onm)}.hs .v{font-size:19px;font-weight:600}
 @media(max-width:760px){.hstats{grid-template-columns:1fr 1fr}.hstats .hs:last-child{grid-column:1/-1}}
 .yr{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yr h2{font-size:28px}
-.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .mc{text-align:left;border:1px solid var(--rule);border-radius:18px;background:var(--card);padding:16px;display:grid;gap:8px;transition:transform .15s}
 .mc:hover{transform:translateY(-2px);border-color:var(--mut)}
 .mc .n{font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
@@ -492,7 +492,7 @@ function card(k){const t=totals(k);const fut=k>thisYm;const pd=pendentes(k).leng
   return `<button class="mc ${k===thisYm?"cur":""} ${fut?"fut":""} ${quit?"quit":""}" data-ym="${k}"><span class="n"><span>${esc(cap(mName(k)))}${k===thisYm?" · agora":""}</span><span>${k.slice(0,4)}</span></span>
     <span class="v num ${t.s<0?"out":""}">${brl.format(t.s)}</span>
     <span class="kbar">${kbar(t.k,t.i)}</span>
-    <span class="io num">entrou ${brl.format(t.i)}<br>saiu ${brl.format(t.o)}${fut?`<br>com o dia a dia médio: <b class="${sobraEst(k,t)<0?"out":""}">${brl.format(sobraEst(k,t))}</b>`:""}</span><span>${chip}</span></button>`}
+    <span class="io">entrou <span class="num">${brl.format(t.i)}</span><br>saiu <span class="num">${brl.format(t.o)}</span>${fut?`<br>previsto com média: <b class="num ${sobraEst(k,t)<0?"out":""}">${brl.format(sobraEst(k,t))}</b>`:""}</span><span>${chip}</span></button>`}
 $("homeMonths").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)goMes(b.dataset.ym)});
 
 /* ---------- tela do mês ---------- */
