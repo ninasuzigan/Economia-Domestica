@@ -354,7 +354,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* ---------- estado ---------- */
 let me=null,L=[],M=new Map(),cfg={cartoes:{},fixos:[]},nomes={},loaded=false;
 let outbox=store.get("nc_outbox",[]),flushing=false,online=navigator.onLine;
-let view="home",cur=thisYm,tab="resumo",lens="pag",kindF="",fCat="",hideFix=new Set(),open=new Set(store.get("ed_open",[]));
+let view="home",cur=thisYm,tab="resumo",lens="pag",kindF="",fCat="",hideFix=new Set(),open=new Set(store.get("ed_open2",[])),closed=new Set(store.get("ed_closed2",[]));
 let tipo="out",catTouched=false;
 
 /* ---------- conversões ---------- */
@@ -488,7 +488,7 @@ function payBars(es){const m=new Map();for(const e of es)m.set(e.g,(m.get(e.g)||
 function renderResumo(){let h=`<div class="seg" role="group" aria-label="Forma de ver"><button type="button" data-lens="pag" aria-pressed="${lens==="pag"}">Pagamentos do mês</button><button type="button" data-lens="comp" aria-pressed="${lens==="comp"}">Compras do mês</button></div>`;
   if(lens==="pag"){const es=entries(cur).filter(e=>e.t==="out");const tot=es.reduce((s,e)=>s+e.v,0)||1;
     h+=`<p class="hint">Tudo o que sai da conta em ${esc(mName(cur))}. As compras no cartão aparecem no mês em que a fatura vence.</p>`;
-    if(cur===thisYm){const pf=proxFatura();h+=`<p class="note">As compras no cartão feitas depois do fechamento já estão nas faturas de <b>${esc(mName(pf.nx))}</b>, que somam <b class="num">${brl.format(pf.tot)}</b> até agora.</p>`}
+    if(cur===thisYm){const pf=proxFatura();h+=`<p class="note">As faturas de <b>${esc(mName(pf.nx))}</b> já somam <b class="num">${brl.format(pf.tot)}</b>: <b class="num">${brl.format(pf.novas)}</b> de compras novas, feitas depois do fechamento dos cartões, e <b class="num">${brl.format(pf.tot-pf.novas)}</b> de parcelas e assinaturas que já estavam previstas.</p>`}
     h+=`<div class="blocks">${KINDS.map(([k,l,sub,c])=>{const v=es.filter(e=>kind(e)===k).reduce((s,e)=>s+e.v,0);return `<button class="blk" style="--c:${c}" data-kind="${k}"><span class="l"><i class="dot" style="background:${c}"></i>${l}</span><span class="v num">${brl.format(v)}</span><small>${Math.round(v/tot*100)}% das saídas · ${sub}</small></button>`}).join("")}</div>`;
     h+=`<div class="cols"><div class="panel"><h3 style="margin-bottom:8px">Por categoria</h3>${catBars(es)}</div><div class="panel"><h3 style="margin-bottom:8px">Por forma de pagamento</h3>${payBars(es)}</div></div>`}
   else{const cs=compras(cur);const tot=cs.reduce((s,e)=>s+e.v,0);
@@ -517,8 +517,8 @@ function renderLista(){const q=norm($("busca").value);let es=entries(cur);const 
   const filt=!!(q||fCat||kindF);let h="";
   for(const[g,name]of[...GRP_IN,...GRP_OUT]){const ge=es.filter(e=>e.g===g).sort((a,b)=>(a.dt||"").localeCompare(b.dt||""));if(!ge.length)continue;
     const all=entries(cur).filter(e=>e.g===g);const tot=all.reduce((s,e)=>s+e.v,0);const c=isCard(g)?ciclo(g,cur):null;const isIn=g==="fixa"||g==="outra";
-    const shown=filt||open.has(g)||(!groupPay(g)&&!isIn&&g==="fixos");
-    const items=all.filter(itemPay);const nPg=items.filter(isPaid).length;const nota=(mesOf(cur).notas||{})[g];
+    const items=all.filter(itemPay);const defOpen=items.length>0;
+    const shown=filt||(defOpen?!closed.has(g):open.has(g));const nPg=items.filter(isPaid).length;const nota=(mesOf(cur).notas||{})[g];
     let right;if(groupPay(g)){const pg=!!p[g];right=`<button type="button" class="pago" data-pg="${g}" aria-pressed="${pg}">${pg?"Paga ✓":"Marcar como paga"}</button>`}
     else if(items.length)right=`<span class="auto">${nPg} de ${items.length} ${items.length>1?"contas pagas":"conta paga"}</span>`;
     else right=isIn?"":`<span class="auto">pago na hora</span>`;
@@ -528,7 +528,7 @@ function renderLista(){const q=norm($("busca").value);let es=entries(cur);const 
 $("tLanc").addEventListener("click",ev=>{const k=ev.target.closest("[data-kf]");if(k){kindF=k.dataset.kf;renderLanc();return}
   const pg=ev.target.closest("[data-pg]");if(pg){const g=pg.dataset.pg;const pagos={...(mesOf(cur).pagos||{})};pagos[g]=!pagos[g];act({k:"upM",row:{mes:cur,pagos}});return}
   const pi=ev.target.closest("[data-pi]");if(pi){const e=L.find(x=>x.id===pi.dataset.pi);if(!e)return;const pagos={...(mesOf(cur).pagos||{})};pagos[e.id]=!isPaid(e);act({k:"upM",row:{mes:cur,pagos}});return}
-  const o=ev.target.closest("[data-open]");if(o){const g=o.dataset.open;open.has(g)?open.delete(g):open.add(g);store.set("ed_open",[...open]);renderLista();return}
+  const o=ev.target.closest("[data-open]");if(o){const g=o.dataset.open;const def=entries(cur).some(e=>e.g===g&&itemPay(e));const S=def?closed:open;S.has(g)?S.delete(g):S.add(g);store.set("ed_open2",[...open]);store.set("ed_closed2",[...closed]);renderLista();return}
   const li=ev.target.closest("li[data-id]");if(li)openEd(li.dataset.id)});
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderMes()});
 $("prev").onclick=()=>goMes(addM(cur,-1));$("next").onclick=()=>goMes(addM(cur,1));
