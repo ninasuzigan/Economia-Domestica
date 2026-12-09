@@ -400,7 +400,9 @@ function ciclo(g,ym){const c=cfg.cartoes[g];const close=c.vence<=c.fecha?addM(ym
   return{ini,fim,vence:dm(vy,vm,c.vence)}}
 function totals(ym){let i=0,o=0;const k={fixos:0,parc:0,dia:0};for(const e of entries(ym)){if(e.t==="in")i+=e.v;else{o+=e.v;k[kind(e)]+=e.v}}
   let s=r2(i-o);if(Math.abs(s)<0.005)s=0;return{i,o,s,k}}
-function reserva(ym){let r=0;for(const k of allMonths())if(k<=ym)r+=totals(k).s;return r2(r)}
+function avgDia(){const f=allMonths().filter(k=>k<thisYm&&entries(k).length);return f.length?r2(f.reduce((a,k)=>a+totals(k).k.dia,0)/f.length):0}
+function sobraEst(k,t=totals(k)){if(k<=thisYm)return t.s;return r2(t.s-Math.max(0,avgDia()-t.k.dia))}
+function reserva(ym){let r=0;for(const k of allMonths())if(k<=ym)r+=sobraEst(k);return r2(r)}
 function pendentes(ym){const es=entries(ym).filter(e=>e.t==="out");const out=[];
   for(const g of new Set(es.filter(e=>groupPay(e.g)).map(e=>e.g)))if(!mesOf(ym).pagos?.[g])out.push({g,v:es.filter(e=>e.g===g).reduce((s,e)=>s+e.v,0)});
   for(const e of es)if(itemPay(e)&&!isPaid(e))out.push({id:e.id,v:e.v});return out}
@@ -487,16 +489,16 @@ function card(k){const t=totals(k);const fut=k>thisYm;const pd=pendentes(k).leng
   return `<button class="mc ${k===thisYm?"cur":""} ${fut?"fut":""}" data-ym="${k}"><span class="n"><span>${esc(cap(mName(k)))}${k===thisYm?" · agora":""}</span><span>${k.slice(0,4)}</span></span>
     <span class="v num ${t.s<0?"out":""}">${brl.format(t.s)}</span>
     <span class="kbar">${kbar(t.k,t.i)}</span>
-    <span class="io num">entrou ${brl.format(t.i)}<br>saiu ${brl.format(t.o)}</span><span>${chip}</span></button>`}
+    <span class="io num">entrou ${brl.format(t.i)}<br>saiu ${brl.format(t.o)}${fut?`<br>com o dia a dia médio: <b class="${sobraEst(k,t)<0?"out":""}">${brl.format(sobraEst(k,t))}</b>`:""}</span><span>${chip}</span></button>`}
 $("homeMonths").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)goMes(b.dataset.ym)});
 
 /* ---------- tela do mês ---------- */
 function renderMes(){const t=totals(cur);const fut=cur>thisYm;$("mTitle").textContent=cap(mLabel(cur));
   $("mSub").textContent=fut?`Previsão: contas fixas e parcelas que já estão garantidas para ${mName(cur)}.`:`O que entra e sai da conta em ${mName(cur)}. As faturas de cartão aparecem no mês em que vencem.`;
   $("sIn").textContent=brl.format(t.i);$("sOut").textContent=brl.format(t.o);
-  $("sSL").textContent=t.s<0?(fut?"Vai faltar (sai da reserva)":"Faltou e saiu da reserva"):(fut||cur===thisYm?"Vai sobrar para a reserva":"Sobrou e foi para a reserva");
+  $("sSL").textContent=fut?"Sobra com o que já está lançado":t.s<0?"Faltou e saiu da reserva":(cur===thisYm?"Vai sobrar para a reserva":"Sobrou e foi para a reserva");
   $("sSaldo").textContent=brl.format(t.s);$("sSaldo").style.color=t.s<0?"#ffb3a3":"";
-  $("sRes").textContent=`Reserva acumulada${fut||cur===thisYm?" prevista":""}: ${brl.format(reserva(cur))}`;
+  $("sRes").textContent=fut?`Com o dia a dia médio (${brl.format(avgDia())}), sobra ${brl.format(sobraEst(cur,t))} · reserva prevista ${brl.format(reserva(cur))}`:`Reserva acumulada${cur===thisYm?" prevista":""}: ${brl.format(reserva(cur))}`;
   $("mBar").innerHTML=kbar(t.k,t.i);
   $("mLeg").innerHTML=KINDS.map(([x,l,,c])=>`<span><i class="dot" style="background:${c}"></i>${l} ${brl.format(t.k[x])}</span>`).join("")+`<span><i class="dot" style="background:rgba(255,255,255,.3)"></i>Sobra ${brl.format(Math.max(0,t.s))}</span>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
@@ -559,16 +561,16 @@ function fixRows(ym){const[y,m]=ym.split("-").map(Number);return(cfg.fixos||[]).
 function lancarFixos(ym,quiet){act({k:"upL",rows:fixRows(ym)},true);act({k:"upM",row:{mes:ym,fixos_ok:true}},quiet);if(!quiet)msg("Contas fixas lançadas em "+mLabel(ym))}
 
 /* ---------- cofrinho ---------- */
-function renderCof(){const ks=allMonths();const fech=ks.filter(k=>k<thisYm&&entries(k).length);const avgDia=fech.length?r2(fech.reduce((a,k)=>a+totals(k).k.dia,0)/fech.length):0;
-  let acc=0;const rows=ks.map(k=>{const t=totals(k);const fut=k>thisYm;const est=fut?Math.max(0,r2(avgDia-t.k.dia)):0;const s=r2(t.s-est);acc=r2(acc+s);return{k,s,acc,fut,est}});
+function renderCof(){const ks=allMonths();const avgD=avgDia();
+  let acc=0;const rows=ks.map(k=>{const t=totals(k);const fut=k>thisYm;const s=sobraEst(k,t);acc=r2(acc+s);return{k,s,lan:t.s,acc,fut}});
   const now_=rows.filter(r=>!r.fut).pop()||{acc:0};const last=rows[rows.length-1]||{acc:0,k:thisYm};const past=rows.filter(r=>r.k<thisYm);
   const media=past.length?r2(past.reduce((a,r)=>a+r.s,0)/past.length):0;
-  $("cofSub").textContent=`Tudo o que sobra em cada mês vai para a reserva. Quando falta, o valor sai dela.`+(avgDia?` Nos meses futuros, a previsão já desconta ${brl.format(avgDia)} de gastos do dia a dia (a média dos meses fechados), que ainda não foram lançados.`:"");
+  $("cofSub").textContent=`Tudo o que sobra em cada mês vai para a reserva. Quando falta, o valor sai dela.`+(avgD?` Os meses futuros ainda não têm os gastos do dia a dia, então a previsão completa esse valor até a média dos meses fechados (${brl.format(avgD)} por mês).`:"");
   $("cofSum").innerHTML=`<div class="hs big"><div class="l">Reserva até ${esc(mName(thisYm))}</div><div class="v num">${brl.format(now_.acc)}</div><small>contando a sobra prevista deste mês</small></div>
     <div class="hs"><div class="l">Média que sobrou por mês</div><div class="v num">${brl.format(media)}</div><small>nos meses que já fecharam</small></div>
     <div class="hs"><div class="l">Previsão até ${esc(mShort(last.k))}</div><div class="v num">${brl.format(last.acc)}</div><small>se as previsões se confirmarem</small></div>`;
   cofRows=rows;drawCof();
-  $("cofList").innerHTML=`<table class="ct stack ctab"><thead><tr><th>Mês</th><th class="r">Sobrou</th><th class="r">Reserva acumulada</th><th></th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td data-l="Mês">${esc(cap(mLabel(r.k)))}</td><td data-l="Sobrou" class="r num ${r.s<0?"out":"in"}">${r.s>0?"+":""}${brl.format(r.s)}</td><td data-l="Reserva acumulada" class="r num" style="font-weight:600">${brl.format(r.acc)}</td><td data-l=""><span class="chip ${r.fut?"":r.k===thisYm?"warn":"ok"}">${r.fut?"previsto":r.k===thisYm?"em andamento":"fechado"}</span></td></tr>`).join("")}</tbody></table>`}
+  $("cofList").innerHTML=`<table class="ct stack ctab"><thead><tr><th>Mês</th><th class="r">Sobra com o que já está lançado</th><th class="r">Sobra prevista (com dia a dia médio)</th><th class="r">Reserva acumulada</th><th></th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td data-l="Mês">${esc(cap(mLabel(r.k)))}</td><td data-l="Já lançado" class="r num mut">${r.fut?brl.format(r.lan):"—"}</td><td data-l="Sobrou" class="r num ${r.s<0?"out":"in"}">${r.s>0?"+":""}${brl.format(r.s)}</td><td data-l="Reserva acumulada" class="r num" style="font-weight:600">${brl.format(r.acc)}</td><td data-l=""><span class="chip ${r.fut?"":r.k===thisYm?"warn":"ok"}">${r.fut?"previsto":r.k===thisYm?"em andamento":"fechado"}</span></td></tr>`).join("")}</tbody></table>`}
 let cofRows=[];const cofSvg=$("cofSvg");
 function drawCof(){const W=cofSvg.clientWidth,H=cofSvg.clientHeight;if(!W||!cofRows.length)return;const L=W<520?8:64,B=26,T=12;
   const mx=Math.max(...cofRows.map(r=>r.acc),1),mn=Math.min(0,...cofRows.map(r=>r.acc));const y=v=>T+(H-T-B)*(mx-v)/(mx-mn||1);const cw=(W-L)/cofRows.length;const bw=Math.max(4,cw*.62);
