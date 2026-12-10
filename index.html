@@ -431,8 +431,9 @@ function ciclo(g,ym){const c=cfg.cartoes[g];const close=c.vence<=c.fecha?addM(ym
   return{ini,fim,vence:dm(vy,vm,c.vence)}}
 function totals(ym){let i=0,o=0,fat=0,mes=0;const k={fixos:0,parc:0,dia:0};for(const e of entries(ym)){if(isVA(e))continue;if(e.t==="in"){i+=e.v;continue}o+=e.v;k[kind(e)]+=e.v;if(groupPay(e.g))fat+=e.v;else mes+=e.v}
   let s=r2(i-o);if(Math.abs(s)<0.005)s=0;return{i,o,s,k,fat,mes}}
-function vaTot(ym){let rec=0,gas=0;for(const e of entries(ym))if(isVA(e))e.t==="in"?rec+=e.v:gas+=e.v;return{rec:r2(rec),gas:r2(gas),resta:r2(rec-gas)}}
-function vaSaldo(ym){let s=0;for(const k of allMonths())if(k<=ym)s+=vaTot(k).resta;return r2(s)}
+function vaRaw(ym){let rec=0,gas=0;for(const e of entries(ym))if(isVA(e))e.t==="in"?rec+=e.v:gas+=e.v;return{rec:r2(rec),gas:r2(gas)}}
+function vaSaldo(ym){let s=0;for(const k of allMonths())if(k<=ym){const r=vaRaw(k);s+=r.rec-r.gas}return r2(s)}
+function vaTot(ym){const r=vaRaw(ym);const prev=addM(ym,-1);const ant=prev<=thisYm?vaSaldo(prev):0;return{...r,ant,disp:r2(r.rec+ant),resta:r2(r.rec+ant-r.gas)}}
 const vaDia=()=>+((cfg.opcoes||{}).vale_dia)||27;
 function vaMes(dt){if(!dt)return null;const[y,m,d]=dt.split("-").map(Number);return d>=vaDia()?ymOf(y,m+1):ymOf(y,m)}
 const quitado=k=>k<thisYm&&entries(k).length>0&&!pendentes(k).length;
@@ -550,10 +551,10 @@ function catBars(es){const m=new Map();for(const e of es)m.set(e.c||"Outros",(m.
   return arr.length?`<ul class="cb">${arr.map(([c,v])=>`<li><span><i class="dot" style="background:${CCOL[c]||"#8a8f98"}"></i>${esc(c)}</span><span class="num">${brl.format(v)} <span class="mut">${Math.round(v/tot*100)}%</span></span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:${CCOL[c]||"#8a8f98"}"></i></span></li>`).join("")}</ul>`:`<p class="mut">Nada neste mês.</p>`}
 function payBars(es){const m=new Map();for(const e of es)m.set(e.g,(m.get(e.g)||0)+e.v);const arr=[...m].sort((a,b)=>b[1]-a[1]);const mx=arr[0]?.[1]||1;
   return arr.length?`<ul class="cb">${arr.map(([g,v])=>`<li><span>${esc((GNAME[g]||g).replace("Cartão ",""))}</span><span class="num">${brl.format(v)}</span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:var(--pet2)"></i></span></li>`).join("")}</ul>`:""}
-function walletHtml(ym){const v=vaTot(ym);if(!v.rec&&!v.gas)return "";const pct=v.rec?Math.max(0,Math.min(100,v.resta/v.rec*100)):0;
+function walletHtml(ym){const v=vaTot(ym);if(!v.rec&&!v.gas&&!v.ant)return "";const pct=v.disp>0?Math.max(0,Math.min(100,v.resta/v.disp*100)):0;const ant=mName(addM(ym,-1));
   return `<button class="wallet" data-kind="va" style="border:0;text-align:left;width:100%"><h3>Vale-alimentação de ${esc(mName(ym))}</h3><span class="num" style="font-family:Fraunces,serif;font-size:24px;font-weight:600">${v.resta>=0?"restam ":"passou "}${brl.format(Math.abs(v.resta))}</span>
     <span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>
-    <span class="meta">Recebido ${brl.format(v.rec)} · gasto ${brl.format(v.gas)} · o vale cai no dia ${vaDia()} do mês anterior e fica fora da sobra e da reserva · saldo total no cartão do vale: ${brl.format(vaSaldo(ym))}</span></button>`}
+    <span class="meta">Crédito ${brl.format(v.rec)}${v.ant?` ${v.ant>0?"+":"−"} ${v.ant>0?"sobra":"falta"} do vale de ${esc(ant)} ${brl.format(Math.abs(v.ant))}`:""} = disponível ${brl.format(v.disp)} · gasto ${brl.format(v.gas)}. ${ym<thisYm?"O que restou passou para o mês seguinte.":"O que restar no fim do mês passa sozinho para o mês seguinte."} O vale fica fora da sobra e da reserva.</span></button>`}
 function renderResumo(){let h=`<div class="seg" role="group" aria-label="Forma de ver" style="margin-bottom:14px"><button type="button" data-lens="pag" aria-pressed="${lens==="pag"}">Pagamentos do mês</button><button type="button" data-lens="comp" aria-pressed="${lens==="comp"}">Compras do mês</button></div>`;
   if(lens==="pag"){const t=totals(cur);const es=entries(cur).filter(e=>e.t==="out"&&!isVA(e));const ant=mName(addM(cur,-1));
     h+=`<div class="eq"><span>Entrou<b class="num in">${brl.format(t.i)}</b></span><span class="op">−</span><span>Faturas que chegam<b class="num" style="color:var(--coral)">${brl.format(t.fat)}</b></span><span class="op">−</span><span>Gastos do mês<b class="num" style="color:var(--k-fixos)">${brl.format(t.mes)}</b></span><span class="op">=</span><span class="r">Sobra<b class="num ${t.s<0?"out":""}">${brl.format(t.s)}</b></span></div>`;
@@ -596,7 +597,8 @@ function grpHtml(g,name,ge,all,filt,p){const tot=all.reduce((s,e)=>s+e.v,0);cons
   else right=isIn||g==="va"?"":`<span class="auto">pago na hora</span>`;
   const sub=c?`vence ${c.vence} · compras de ${c.ini} a ${c.fim}`:`${all.length} ${all.length>1?"lançamentos":"lançamento"}`;
   const totTxt=g==="va"?(()=>{const v=vaTot(cur);return `restam ${brl.format(v.resta)}`})():brl.format(tot);
-  return `<div class="grp"><div class="gh"><h3 data-open="${g}">${esc(name)} <span class="mut" aria-hidden="true">${shown?"▾":"▸"}</span><span class="s">${esc(sub)}${nota?` · ${esc(nota)}`:""}</span></h3>${right}<span class="tot num ${isIn?"in":""}">${totTxt}</span></div>${shown?rowsHtml(ge):""}</div>`}
+  return `<div class="grp"><div class="gh"><h3 data-open="${g}">${esc(name)} <span class="mut" aria-hidden="true">${shown?"▾":"▸"}</span><span class="s">${esc(sub)}${nota?` · ${esc(nota)}`:""}</span></h3>${right}<span class="tot num ${isIn?"in":""}">${totTxt}</span></div>${shown?(g==="va"?carryRow():"")+rowsHtml(ge):""}</div>`}
+function carryRow(){const v=vaTot(cur);if(!v.ant)return "";return `<ul class="rows" style="padding-bottom:0"><li style="cursor:default"><span class="dt">—</span><span class="ds">${v.ant>0?"Sobra":"Falta"} do vale de ${esc(mName(addM(cur,-1)))} <span class="tag">automático</span></span><span></span><span class="num ${v.ant>0?"in":"out"}">${brl.format(v.ant)}</span><span class="sp"></span></li></ul>`}
 function renderLista(){const q=norm($("busca").value);let es=entries(cur);const p=mesOf(cur).pagos||{};
   if(kindF==="apagar")es=es.filter(e=>e.t==="out"&&(groupPay(e.g)?!p[e.g]:itemPay(e)&&!isPaid(e)));else if(kindF&&KF[kindF])es=es.filter(KF[kindF]);
   if(q)es=es.filter(e=>norm(e.d).includes(q));if(fCat)es=es.filter(e=>e.c===fCat);
@@ -608,6 +610,7 @@ function renderLista(){const q=norm($("busca").value);let es=entries(cur);const 
     [`Vale-alimentação de ${mName(cur)}`,`Carteira separada: fica fora da sobra e da reserva.`,[["va","Vale-alimentação"]],()=>true]];
   let h="";for(const[title,sub,groups,pred]of SECS){let sh="",st=0;
     for(const[g,name]of groups){const all=entries(cur).filter(e=>e.g===g&&pred(e));const ge=sort(es.filter(e=>e.g===g&&pred(e)));if(!ge.length)continue;st+=g==="va"?0:all.reduce((s,e)=>s+e.v,0);sh+=grpHtml(g,name,ge,all,filt,p)}
+    if(groups.length===1&&groups[0][0]==="va"&&!sh&&vaTot(cur).ant&&!filt)sh=grpHtml("va","Vale-alimentação",[],[],false,p);
     if(sh)h+=`<div class="sec"><span>${esc(title)}</span>${st?`<span class="num">${brl.format(st)}</span>`:""}</div>${sub?`<p class="secs">${esc(sub)}</p>`:""}${sh}`}
   $("lista").innerHTML=h||`<div class="empty">Nada encontrado com esse filtro.</div>`}
 $("tLanc").addEventListener("click",ev=>{const k=ev.target.closest("[data-kf]");if(k){kindF=k.dataset.kf;renderLanc();return}
