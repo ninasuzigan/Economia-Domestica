@@ -340,7 +340,7 @@ dialog::backdrop{background:rgba(5,25,28,.55)}
   <h3 style="margin:18px 0 8px">Vale-alimentação</h3>
   <div class="f" style="max-width:320px"><label for="cfVa">Dia em que o vale cai (o valor vale para o mês seguinte)</label><input id="cfVa" type="number" min="1" max="31"></div>
   <h3 style="margin:18px 0 8px">Contas fixas e entradas que repetem todo mês</h3>
-  <p class="mut" style="margin:-4px 0 8px;font-size:14px">Ao salvar, o mês atual e os seguintes passam a ter exatamente estas contas: as novas entram, as alteradas mudam e as removidas saem. Contas já marcadas como pagas, meses passados e contas que você apagou de um mês específico não mudam.</p>
+  <p class="mut" style="margin:-4px 0 8px;font-size:14px">Ao salvar, o mês atual e os seguintes passam a ter exatamente estas contas: as novas entram, as alteradas mudam e as removidas saem. Não mudam: contas já marcadas como pagas, meses passados, contas que você apagou de um mês específico e valores que você editou à mão em um mês (por exemplo, um vale com retroativo).</p>
   <div class="fxl mut" style="font-size:12px"><span>Descrição</span><span>Valor</span><span>Pagamento</span><span>Dia</span><span></span></div>
   <div id="cfFix"></div>
   <button type="button" class="btn" id="cfAdd">+ Adicionar conta fixa</button>
@@ -744,7 +744,8 @@ function propagaFixos(old,neu){const ups=[],dels=[];const isFx=e=>e.fx||e.g==="f
     for(const nw of neu){const o=nw._i!=null?old[nw._i]:null;let e=o?find(o):null;if(!e)e=find(nw);
       if(e){used.add(e.id);if(locked(e))continue;const ref=o&&norm(e.d)===norm(o.d)?o:null;
         if(ref&&same(ref,nw))continue;if(!ref&&e.d===nw.d&&r2(e.v)===r2(nw.v)&&e.c===nw.c)continue;
-        ups.push(toRow({...e,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:dtOf(nw,e),fx:true}));continue}
+        const custom=ref&&r2(e.v)!==r2(ref.v);if(custom&&ref.d===nw.d&&ref.g===nw.g&&ref.c===nw.c&&(ref.dia||null)===(nw.dia||null))continue;
+        ups.push(toRow({...e,t:nw.t,g:nw.g,d:nw.d,v:custom?e.v:nw.v,c:nw.c,dt:dtOf(nw,e),fx:true}));continue}
       if(pg["x:"+nw.g+"|"+norm(nw.d)]||(o&&pg["x:"+o.g+"|"+norm(o.d)]))continue;
       ups.push(toRow({id:uuid(),ym,t:nw.t,g:nw.g,d:nw.d,v:nw.v,c:nw.c,dt:dtOf(nw),fx:1}))}
     old.forEach((o,i)=>{if(neu.some(x=>x._i===i))return;const e=find(o);if(!e)return;used.add(e.id);if(!locked(e))dels.push(e.id)})}
