@@ -93,7 +93,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 @media(max-width:760px){.hstats{grid-template-columns:1fr 1fr}.hstats .hs:last-child{grid-column:1/-1}}
 .yr{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yr h2{font-size:28px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.mc{text-align:left;border:1px solid var(--rule);border-radius:18px;background:var(--card);padding:16px;display:grid;gap:10px;align-content:start;transition:transform .15s}
+.mc{text-align:left;border:1px solid var(--rule);border-radius:18px;background:var(--card);padding:16px;display:grid;gap:8px;transition:transform .15s}
 .mc:hover{transform:translateY(-2px);border-color:var(--mut)}
 .mc .n{font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
 .mc .v{font-family:Fraunces,serif;font-size:27px;font-weight:600}
@@ -116,7 +116,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
     </div>
   </div></div>
   <div class="wrap">
-    <div class="legend"><span><i class="dot" style="background:var(--coral)"></i>Faturas</span><span><i class="dot" style="background:var(--k-fixos)"></i>Gastos do mês</span></div>
+    <div class="legend"><span><i class="dot" style="background:var(--coral)"></i>Faturas que chegam (compras do mês anterior no cartão)</span><span><i class="dot" style="background:var(--k-fixos)"></i>Gastos do mês (contas fixas e pix/débito)</span><span>Meses já pagos ficam no Histórico.</span></div>
     <div id="homeMonths"></div>
   </div>
 </section>
@@ -130,7 +130,6 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .mhero,.hero{--k-fixos:#7fd0d6}
 .mh .ib{color:var(--on);border-color:rgba(255,255,255,.25)}
 .msub{color:var(--onm);margin:4px 0 18px;font-size:14px}
-#vMes .mh+.msub[hidden]+.sum{margin-top:14px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sum4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sum .hs .v{font-size:clamp(18px,5.2vw,24px)}.sum .hs small{display:block;color:var(--onm);font-size:13px;margin-top:2px}
 .sum .big{background:rgba(255,255,255,.14)}
@@ -145,12 +144,12 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
   <div class="mhero"><div class="wrap">
     <button class="back" id="backHome">← Todos os meses</button>
     <div class="mh"><h2 id="mTitle">—</h2><button class="ib" id="prev" aria-label="Mês anterior">‹</button><button class="ib" id="next" aria-label="Próximo mês">›</button></div>
-    <p class="msub" id="mSub" hidden></p>
+    <p class="msub" id="mSub"></p>
     <div class="sum sum4">
-      <div class="hs"><div class="l">Entrou</div><div class="v num" id="sIn">—</div></div>
-      <div class="hs"><div class="l"><i class="dot" style="background:var(--coral)"></i>Faturas</div><div class="v num" id="sFat">—</div><small id="sFatS" hidden></small></div>
-      <div class="hs"><div class="l"><i class="dot" style="background:var(--k-fixos)"></i>Gastos do mês</div><div class="v num" id="sMesG">—</div></div>
-      <div class="hs big"><div class="l" id="sSL">Sobrou</div><div class="v num" id="sSaldo">—</div><small id="sRes"></small></div>
+      <div class="hs"><div class="l">Entrou</div><div class="v num" id="sIn">—</div><small>salários e outras entradas</small></div>
+      <div class="hs"><div class="l"><i class="dot" style="background:var(--coral)"></i>Faturas que chegam</div><div class="v num" id="sFat">—</div><small id="sFatS"></small></div>
+      <div class="hs"><div class="l"><i class="dot" style="background:var(--k-fixos)"></i>Gastos do mês</div><div class="v num" id="sMesG">—</div><small>contas fixas e pix/débito</small></div>
+      <div class="hs big"><div class="l" id="sSL">Sobrou e foi para a reserva</div><div class="v num" id="sSaldo">—</div><small id="sRes"></small></div>
     </div>
     <div class="kbar" id="mBar"></div>
     <div class="kleg" id="mLeg"></div>
@@ -210,7 +209,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .pago[aria-pressed=false]{border-color:var(--amb);color:var(--amb)}
 .auto{font-size:12px;color:var(--mut)}
 .rows{list-style:none;margin:0;padding:0 8px 8px}
-.rows li{display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 8px;border-top:1px solid var(--rule);cursor:pointer;border-radius:8px}
+.rows li{display:grid;grid-template-columns:50px minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 8px;border-top:1px solid var(--rule);cursor:pointer;border-radius:8px}
 .rows li:hover{background:var(--soft)}
 .rows .dt{font-size:13px;color:var(--mut)}.rows .ds{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--mut);margin-left:6px;white-space:nowrap}
@@ -221,7 +220,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 .sp{width:34px}
 .empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--rule);border-radius:12px}
 .fixban{background:var(--card);border:1px dashed var(--pet2);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fixban p{margin:0;flex:1 1 240px}
-@media(max-width:600px){.rows li{grid-template-columns:42px minmax(0,1fr) auto auto}}
+@media(max-width:600px){.rows li{grid-template-columns:42px minmax(0,1fr) auto auto}.rows .who{display:none}}
 </style>
 
 <style>
@@ -236,7 +235,7 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
   <div class="mhero"><div class="wrap">
     <button class="back" id="backHome2">← Todos os meses</button>
     <h2 style="font-size:clamp(30px,4.6vw,44px)">Compromissos futuros</h2>
-    <p class="msub">Contas fixas e parcelas dos próximos meses.</p>
+    <p class="msub">O que já está garantido nos próximos meses (contas fixas e parcelas) e quanto da renda fica livre.</p>
   </div></div>
   <div class="wrap">
     <div class="panel" style="margin-top:18px" id="compFree"></div>
@@ -521,17 +520,19 @@ function proxFatura(){const nx=addM(thisYm,1);const es=entries(nx).filter(e=>isC
 function renderHome(){const t=totals(thisYm);const pf=proxFatura();const nome=nomes[me]||"";const h=now.getHours();
   $("hHi").textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+(nome?`, ${nome}`:"");
   $("hTitle").textContent=cap(mLabel(thisYm));
-  $("hLead").textContent=t.s>=0?`Sobra prevista: ${brl.format(t.s)}`:`Falta prevista: ${brl.format(-t.s)}`;
-  $("hStats").innerHTML=`<div class="hs"><div class="l">Faturas</div><div class="v num">${brl.format(t.fat)}</div></div><div class="hs"><div class="l">Gastos do mês</div><div class="v num">${brl.format(t.mes)}</div></div><div class="hs"><div class="l">No cartão para ${esc(mName(pf.nx))}</div><div class="v num">${brl.format(pf.tot)}</div></div>`;
+  $("hLead").textContent=t.s>=0?`A previsão é sobrar ${brl.format(t.s)} este mês.`:`A previsão é faltar ${brl.format(-t.s)} este mês.`;
+  $("hStats").innerHTML=`<div class="hs"><div class="l">Faturas que chegam em ${esc(mName(thisYm))}</div><div class="v num">${brl.format(t.fat)}</div></div><div class="hs"><div class="l">Gastos de ${esc(mName(thisYm))}</div><div class="v num">${brl.format(t.mes)}</div></div><div class="hs"><div class="l">Já no cartão para ${esc(mName(pf.nx))}</div><div class="v num">${brl.format(pf.tot)}</div></div>`;
   const ks=allMonths().filter(k=>!quitado(k));$("homeMonths").innerHTML=monthGrid(ks,false)}
 function monthGrid(ks,rev){const years=[...new Set(ks.map(k=>k.slice(0,4)))];if(rev)years.reverse();
   return years.map(y=>{let ms=ks.filter(k=>k.startsWith(y));if(rev)ms=ms.reverse();const ys=ms.reduce((s,k)=>s+totals(k).s,0);
     return `<div class="yr"><h2>${y}</h2><span class="mut num">${ms.some(k=>k>=thisYm)?"sobra prevista":"sobrou"}: ${brl.format(ys)}</span></div><div class="mg">${ms.map(card).join("")}</div>`}).join("")}
 function card(k){const t=totals(k);const fut=k>thisYm;const pd=pendentes(k).length;
-  let chip="";if(!fut&&pd)chip=`<span class="chip warn">${pd} a pagar</span>`;else if(fut)chip=`<span class="chip">previsto</span>`;if(t.o>t.i&&t.i)chip+=` <span class="chip bad">saiu mais do que entrou</span>`;
+  let chip;if(fut)chip=`<span class="chip">previsto</span>`;else if(!entries(k).length)chip=`<span class="chip">sem lançamentos</span>`;else if(pd)chip=`<span class="chip warn">${pd} a pagar</span>`;else chip=`<span class="chip ok">tudo pago</span>`;
+  if(t.o>t.i&&t.i)chip+=` <span class="chip bad">saiu mais do que entrou</span>`;
   return `<button class="mc ${k===thisYm?"cur":""} ${fut?"fut":""}" data-ym="${k}"><span class="n"><span>${esc(cap(mName(k)))}${k===thisYm?" · agora":""}</span><span>${k.slice(0,4)}</span></span>
     <span class="v num ${t.s<0?"out":""}">${brl.format(t.s)}</span>
-    <span class="kbar">${bbar(t)}</span>${chip?`<span>${chip}</span>`:""}</button>`}
+    <span class="kbar">${bbar(t)}</span>
+    <span class="io">entrou <span class="num">${brl.format(t.i)}</span><br>faturas <span class="num">${brl.format(t.fat)}</span> · gastos <span class="num">${brl.format(t.mes)}</span>${fut?`<br>previsto com média: <b class="num ${sobraEst(k,t)<0?"out":""}">${brl.format(sobraEst(k,t))}</b>`:""}</span><span>${chip}</span></button>`}
 $("homeMonths").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)goMes(b.dataset.ym)});
 function renderHist(){const ks=allMonths().filter(quitado);$("histMonths").innerHTML=ks.length?monthGrid(ks,true):`<div class="empty" style="margin-top:20px">Nenhum mês fechado e pago ainda.</div>`}
 $("histMonths").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)goMes(b.dataset.ym)});
@@ -541,15 +542,15 @@ function renderMes(){const t=totals(cur);const fut=cur>thisYm;const ant=mName(ad
   $("mSub").textContent=(fut?"Previsão. ":"")+`Faturas que chegam: compras no cartão feitas em ${ant} e parcelas, que vencem em ${mName(cur)}. Gastos do mês: contas fixas e pix/débito de ${mName(cur)}. O vale-alimentação fica à parte.`;
   $("sIn").textContent=brl.format(t.i);$("sFat").textContent=brl.format(t.fat);$("sMesG").textContent=brl.format(t.mes);
   $("sFatS").textContent=`compras de ${ant} e parcelas`;
-  $("sSL").textContent=t.s<0?(fut||cur===thisYm?"Vai faltar":"Faltou"):(fut||cur===thisYm?"Vai sobrar":"Sobrou");
+  $("sSL").textContent=t.s<0?(fut||cur===thisYm?"Vai faltar (sai da reserva)":"Faltou e saiu da reserva"):(fut||cur===thisYm?"Vai sobrar para a reserva":"Sobrou e foi para a reserva");
   $("sSaldo").textContent=brl.format(t.s);$("sSaldo").style.color=t.s<0?"#ffb3a3":"";
-  $("sRes").textContent=`Reserva${fut||cur===thisYm?" prevista":""}: ${brl.format(reserva(cur))}`;
+  $("sRes").textContent=`Reserva acumulada${fut||cur===thisYm?" prevista":""}: ${brl.format(reserva(cur))}`+(fut?` · se o dia a dia ficar na média (${brl.format(avgDia())}), sobraria ${brl.format(sobraEst(cur,t))}`:"");
   $("mBar").innerHTML=bbar(t);
-  $("mLeg").innerHTML="";
+  $("mLeg").innerHTML=BLOCKS.map(([x,l,c])=>`<span><i class="dot" style="background:${c}"></i>${l} ${brl.format(t[x])}</span>`).join("")+`<span><i class="dot" style="background:rgba(255,255,255,.3)"></i>Sobra ${brl.format(Math.max(0,t.s))}</span>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   $("tResumo").hidden=tab!=="lanc";$("tLanc").hidden=tab!=="lanc";$("tGastos").hidden=tab!=="gastos";
   if(tab==="lanc"){renderResumo();renderLanc()}else renderGastos()}
-function renderGastos(){$("tGastos").innerHTML=`<h3 class="serif" style="font-size:22px;margin:4px 0 4px">O consumo de ${esc(mName(cur))}</h3><p class="mut" style="margin:0 0 12px;font-size:14px">Pela data da compra.</p>`+consumo(cur)}
+function renderGastos(){$("tGastos").innerHTML=`<h3 class="serif" style="font-size:22px;margin:4px 0 4px">O consumo de ${esc(mName(cur))}</h3><p class="mut" style="margin:0 0 12px;font-size:14px">O que vocês compraram neste mês, pela data da compra, mesmo que só vá ser pago depois.</p>`+consumo(cur)}
 function catBars(es){const m=new Map();for(const e of es)m.set(e.c||"Outros",(m.get(e.c||"Outros")||0)+e.v);const tot=es.reduce((s,e)=>s+e.v,0)||1;const arr=[...m].sort((a,b)=>b[1]-a[1]);const mx=arr[0]?.[1]||1;
   return arr.length?`<ul class="cb">${arr.map(([c,v])=>`<li><span><i class="dot" style="background:${CCOL[c]||"#8a8f98"}"></i>${esc(c)}</span><span class="num">${brl.format(v)} <span class="mut">${Math.round(v/tot*100)}%</span></span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:${CCOL[c]||"#8a8f98"}"></i></span></li>`).join("")}</ul>`:`<p class="mut">Nada neste mês.</p>`}
 function payBars(es){const m=new Map();for(const e of es)m.set(e.g,(m.get(e.g)||0)+e.v);const arr=[...m].sort((a,b)=>b[1]-a[1]);const mx=arr[0]?.[1]||1;
@@ -557,41 +558,43 @@ function payBars(es){const m=new Map();for(const e of es)m.set(e.g,(m.get(e.g)||
 function walletHtml(ym){const v=vaTot(ym);if(!v.rec&&!v.gas&&!v.ant)return "";const pct=v.disp>0?Math.max(0,Math.min(100,v.resta/v.disp*100)):0;const ant=mName(addM(ym,-1));
   return `<button class="wallet" data-kind="va" style="border:0;text-align:left;width:100%"><h3>Vale-alimentação de ${esc(mName(ym))}</h3><span class="num" style="font-family:Fraunces,serif;font-size:24px;font-weight:600">${v.resta>=0?"restam ":"passou "}${brl.format(Math.abs(v.resta))}</span>
     <span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>
-    <span class="meta">Crédito ${brl.format(v.rec)}${v.ant?` ${v.ant>0?"+":"−"} ${v.ant>0?"sobra":"falta"} do vale de ${esc(ant)} ${brl.format(Math.abs(v.ant))}`:""} = disponível ${brl.format(v.disp)} · gasto ${brl.format(v.gas)}. </span></button>`}
+    <span class="meta">Crédito ${brl.format(v.rec)}${v.ant?` ${v.ant>0?"+":"−"} ${v.ant>0?"sobra":"falta"} do vale de ${esc(ant)} ${brl.format(Math.abs(v.ant))}`:""} = disponível ${brl.format(v.disp)} · gasto ${brl.format(v.gas)}. ${ym<thisYm?"O que restou passou para o mês seguinte.":"O que restar no fim do mês passa sozinho para o mês seguinte."} O vale fica fora da sobra e da reserva.</span></button>`}
 function consumo(ym){const SEG=[["conta","pago na hora (pix, débito e contas)","var(--k-fixos)"],["cartao","no cartão (pago nas faturas seguintes)","var(--coral)"],["vale","no vale-alimentação","var(--amb)"]];
   const cs=compras(ym);const seg=e=>isVA(e)?"vale":groupPay(e.g)?"cartao":"conta";const tot={conta:0,cartao:0,vale:0};const cat=new Map();
   for(const e of cs){const s=seg(e);tot[s]+=e.v;const c=e.c||"Outros";if(!cat.has(c))cat.set(c,{conta:0,cartao:0,vale:0,t:0});const o=cat.get(c);o[s]+=e.v;o.t+=e.v}
   const all=tot.conta+tot.cartao+tot.vale;const arr=[...cat].sort((a,b)=>b[1].t-a[1].t);const mx=arr[0]?.[1].t||1;
   return `<div class="panel"><h3 style="font-size:18px">Em que vocês gastaram em ${esc(mName(ym))}</h3>
-    <p class="mut" style="margin:4px 0 10px;font-size:14px">Total: <b class="num" style="color:var(--ink)">${brl.format(all)}</b></p>
+    <p class="mut" style="margin:4px 0 10px;font-size:14px">Tudo o que foi comprado em ${esc(mName(ym))}, pela data da compra, de qualquer forma de pagamento. Compras parceladas contam pelo valor total. Total: <b class="num" style="color:var(--ink)">${brl.format(all)}</b>.</p>
     <div class="legend" style="margin:0 0 12px">${SEG.map(([k,l,c])=>`<span><i class="dot" style="background:${c}"></i>${brl.format(tot[k])} ${esc(l)}</span>`).join("")}</div>
     ${arr.length?`<ul class="cb">${arr.map(([c,o])=>`<li><span><i class="dot" style="background:${CCOL[c]||"#8a8f98"}"></i>${esc(c)}</span><span class="num">${brl.format(o.t)} <span class="mut">${Math.round(o.t/(all||1)*100)}%</span></span><span class="bar" style="display:flex;background:var(--soft)">${SEG.map(([k,,col])=>`<i style="width:${(o[k]/mx*100).toFixed(2)}%;background:${col};border-radius:0"></i>`).join("")}</span></li>`).join("")}</ul>`:`<p class="mut">Nenhuma compra registrada em ${esc(mName(ym))}.</p>`}</div>`}
 function renderResumo(){const t=totals(cur);const es=entries(cur).filter(e=>e.t==="out"&&!isVA(e));const ant=mName(addM(cur,-1));
-  let h="";
+  let h=`<h3 class="serif" style="font-size:22px;margin:4px 0 4px">O dinheiro de ${esc(mName(cur))}</h3><p class="mut" style="margin:0 0 12px;font-size:14px">O que entra e o que sai da conta neste mês. É isso que decide a sobra e a reserva.</p>`;
+  h+=`<div class="eq"><span>Entrou<b class="num in">${brl.format(t.i)}</b></span><span class="op">−</span><span>Faturas que chegam<b class="num" style="color:var(--coral)">${brl.format(t.fat)}</b></span><span class="op">−</span><span>Gastos do mês<b class="num" style="color:var(--k-fixos)">${brl.format(t.mes)}</b></span><span class="op">=</span><span class="r">Sobra<b class="num ${t.s<0?"out":""}">${brl.format(t.s)}</b></span></div>`;
   const fe=es.filter(e=>groupPay(e.g)),me_=es.filter(e=>!groupPay(e.g));
   const cards=GRP_OUT.filter(([g])=>groupPay(g)).map(([g,n])=>({g,n,v:fe.filter(e=>e.g===g).reduce((s,e)=>s+e.v,0)})).filter(x=>x.v>0);
   const sum=f=>f.reduce((s,e)=>s+e.v,0);const p=mesOf(cur).pagos||{};
   h+=`<div class="two"><button class="bk" style="--c:var(--coral)" data-kind="fat"><h3><span>Faturas que chegam</span><span class="num">${brl.format(t.fat)}</span></h3>
-    <p class="sm">Parcelas ${brl.format(sum(fe.filter(e=>e.pt)))} · compras de ${esc(ant)} ${brl.format(sum(fe.filter(e=>!e.pt&&!e.fx)))} · assinaturas ${brl.format(sum(fe.filter(e=>!e.pt&&e.fx)))}</p>
+    <p class="sm">Compras feitas no cartão em ${esc(ant)} e parcelas, que vencem em ${esc(mName(cur))}. Parcelas ${brl.format(sum(fe.filter(e=>e.pt)))} · compras de ${esc(ant)} ${brl.format(sum(fe.filter(e=>!e.pt&&!e.fx)))} · assinaturas ${brl.format(sum(fe.filter(e=>!e.pt&&e.fx)))}</p>
     <ul>${cards.map(x=>{const c=isCard(x.g)?ciclo(x.g,cur):null;return `<li><span>${esc(x.n.replace("Cartão ",""))}${c?` <span class="mut">· vence ${c.vence}</span>`:""}</span><span class="num">${brl.format(x.v)} ${p[x.g]?'<span class="in">✓</span>':""}</span></li>`}).join("")||'<li class="mut">Nenhuma fatura neste mês.</li>'}</ul></button>
     <button class="bk" style="--c:var(--k-fixos)" data-kind="mes"><h3><span>Gastos do mês</span><span class="num">${brl.format(t.mes)}</span></h3>
-    
+    <p class="sm">O que sai da conta em ${esc(mName(cur))} sem passar pelo cartão de crédito.</p>
     <ul><li><span>Contas fixas</span><span class="num">${brl.format(sum(me_.filter(e=>kind(e)==="fixos")))}</span></li><li><span>Pix e débito do dia a dia</span><span class="num">${brl.format(sum(me_.filter(e=>kind(e)!=="fixos")))}</span></li></ul></button></div>`;
   h+=walletHtml(cur);
-  if(cur===thisYm){const pf=proxFatura();h+=`<div class="nextc"><b>Já no cartão para ${esc(mName(pf.nx))}: <span class="num">${brl.format(pf.tot)}</span></b><br><span class="mut" style="font-size:14px">${brl.format(pf.novas)} de compras novas e ${brl.format(pf.tot-pf.novas)} de parcelas e assinaturas</span></div>`}
+  if(cur===thisYm){const pf=proxFatura();h+=`<div class="nextc"><b>Já no cartão para ${esc(mName(pf.nx))}: <span class="num">${brl.format(pf.tot)}</span></b><br><span class="mut" style="font-size:14px">${brl.format(pf.novas)} de compras feitas agora, depois do fechamento, e ${brl.format(pf.tot-pf.novas)} de parcelas e assinaturas. Isso não sai da conta em ${esc(mName(cur))}: vai chegar nas faturas de ${esc(mName(pf.nx))}.</span></div>`}
   h+=`<h3 class="serif" style="font-size:22px;margin:30px 0 4px" id="lancTop">Lançamentos de ${esc(mName(cur))}</h3>`;
   $("tResumo").innerHTML=h}
 $("tResumo").addEventListener("click",e=>{
   const k=e.target.closest("[data-kind]");if(k){kindF=k.dataset.kind;renderLanc();$("lancTop").scrollIntoView({behavior:"smooth",block:"start"})}});
 function rowsHtml(ge){return `<ul class="rows">${ge.map(e=>{const ip=itemPay(e);const pd=ip&&isPaid(e);return `<li tabindex="0" data-id="${esc(e.id)}"><span class="dt">${e.dt?esc(e.dt.slice(8,10)+"/"+e.dt.slice(5,7)):"—"}</span>
   <span class="ds">${esc(e.d)}${e.pt?`<span class="tag p">${esc(e.pn)}/${esc(e.pt)}</span>`:""}${kind(e)==="fixos"?`<span class="tag fx">fixa</span>`:""}${isVA(e)&&e.t==="in"?`<span class="tag">crédito</span>`:""}<span class="tag"><i class="dot" style="background:${CCOL[e.c]||"#8a8f98"};width:8px;height:8px"></i>${esc(e.c||"Sem categoria")}</span></span>
-    <span class="num ${e.t==="in"?"in":""}">${brl.format(e.v)}</span>
+  <span class="who" title="${esc(whoName(e.por))}">${esc(whoName(e.por).slice(0,1).toUpperCase())}</span>
+  <span class="num ${e.t==="in"?"in":""}">${brl.format(e.v)}</span>
   ${ip?`<button type="button" class="ck" data-pi="${esc(e.id)}" aria-pressed="${pd}" aria-label="${pd?"Pago":"Marcar como pago"}" title="${pd?"Pago":"Marcar como pago"}">✓</button>`:`<span class="sp"></span>`}</li>`}).join("")}</ul>`}
 const KF={apagar:null,in:e=>e.t==="in"&&!isVA(e),fat:e=>e.t==="out"&&groupPay(e.g),mes:e=>e.t==="out"&&!groupPay(e.g)&&!isVA(e),va:isVA,parc:e=>kind(e)==="parc",fixos:e=>kind(e)==="fixos",dia:e=>kind(e)==="dia"};
 function renderLanc(){const fixBan=(loaded&&!mesOf(cur).fixos_ok&&!hideFix.has(cur)&&(cfg.fixos||[]).length)?`<div class="fixban"><p>As ${cfg.fixos.length} contas fixas e entradas mensais ainda não estão em ${esc(mName(cur))}.</p><button class="btn pri" type="button" id="fxGo">Lançar agora</button><button class="btn" type="button" id="fxNo">Agora não</button></div>`:"";
   const pd=pendentes(cur);const pv=pd.reduce((s,x)=>s+x.v,0);
-  const ks=[["","Tudo"],["apagar",`A pagar (${pd.length})`],["fat","Faturas"],["mes","Gastos"],["va","Vale"]];
-  $("tLanc").innerHTML=fixBan+`<p class="hint">${entries(cur).some(e=>e.t==="out"&&!isVA(e))?(pd.length?`Falta pagar <b class="num">${brl.format(pv)}</b>`:`Tudo pago`):""}</p>
+  const ks=[["","Tudo"],["apagar",`Falta pagar (${pd.length})`],["in","Entradas"],["fat","Faturas"],["mes","Gastos do mês"],["va","Vale"],["parc","Parcelas"]];
+  $("tLanc").innerHTML=fixBan+`<p class="hint">${entries(cur).some(e=>e.t==="out"&&!isVA(e))?(pd.length?`Falta pagar <b class="num">${brl.format(pv)}</b> em ${esc(mName(cur))}. Marque cada conta fixa e cada fatura quando pagar.`:`Tudo pago em ${esc(mName(cur))}.`):""}</p>
    <div class="chips">${ks.map(([k,l])=>`<button type="button" data-kf="${k}" aria-pressed="${kindF===k}">${esc(l)}</button>`).join("")}</div>
    <div class="tools"><input id="busca" type="search" placeholder="Buscar lançamento" aria-label="Buscar"><select id="fCat" aria-label="Categoria"><option value="">Todas as categorias</option>${opts([...CAT_IN,...CAT_OUT].map(c=>[c,c]),fCat)}</select></div><div id="lista"></div>`;
   if($("fxGo")){$("fxGo").onclick=()=>lancarFixos(cur);$("fxNo").onclick=()=>{hideFix.add(cur);renderLanc()}}
@@ -611,9 +614,9 @@ function renderLista(){const q=norm($("busca").value);let es=entries(cur);const 
   if(!entries(cur).length){$("lista").innerHTML=`<div class="empty">Nenhum lançamento em ${esc(mName(cur))} ainda. Toque no + para lançar.</div>`;return}
   const filt=!!(q||fCat||kindF);const ant=mName(addM(cur,-1));const sort=a=>a.sort((x,y)=>(x.dt||"").localeCompare(y.dt||""));
   const SECS=[["Entradas","",GRP_IN.filter(([g])=>g!=="va"),e=>e.t==="in"],
-    [`Faturas que chegam em ${mName(cur)}`,`Compras de ${ant} e parcelas`,GRP_OUT.filter(([g])=>groupPay(g)),e=>e.t==="out"],
-    [`Gastos de ${mName(cur)}`,"",GRP_OUT.filter(([g])=>!groupPay(g)&&g!=="va"),e=>e.t==="out"],
-    [`Vale-alimentação de ${mName(cur)}`,"",[["va","Vale-alimentação"]],()=>true]];
+    [`Faturas que chegam em ${mName(cur)}`,`Compras no cartão feitas em ${ant} e parcelas. Marque cada fatura quando pagar.`,GRP_OUT.filter(([g])=>groupPay(g)),e=>e.t==="out"],
+    [`Gastos de ${mName(cur)}`,`O que sai da conta neste mês: contas fixas e pix/débito.`,GRP_OUT.filter(([g])=>!groupPay(g)&&g!=="va"),e=>e.t==="out"],
+    [`Vale-alimentação de ${mName(cur)}`,`Carteira separada: fica fora da sobra e da reserva.`,[["va","Vale-alimentação"]],()=>true]];
   let h="";for(const[title,sub,groups,pred]of SECS){let sh="",st=0;
     for(const[g,name]of groups){const all=entries(cur).filter(e=>e.g===g&&pred(e));const ge=sort(es.filter(e=>e.g===g&&pred(e)));if(!ge.length)continue;st+=g==="va"?0:all.reduce((s,e)=>s+e.v,0);sh+=grpHtml(g,name,ge,all,filt,p)}
     if(groups.length===1&&groups[0][0]==="va"&&!sh&&vaTot(cur).ant&&!filt)sh=grpHtml("va","Vale-alimentação",[],[],false,p);
