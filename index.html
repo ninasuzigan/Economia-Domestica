@@ -156,11 +156,12 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
   </div></div>
   <div class="wrap">
     <div class="tabs" role="tablist">
-      <button role="tab" data-tab="resumo" aria-selected="true">Resumo</button>
-      <button role="tab" data-tab="lanc" aria-selected="false">Lançamentos</button>
+      <button role="tab" data-tab="lanc" aria-selected="true">Lançamentos</button>
+      <button role="tab" data-tab="gastos" aria-selected="false">Gastos</button>
     </div>
     <div id="tResumo"></div>
-    <div id="tLanc" hidden></div>
+    <div id="tLanc"></div>
+    <div id="tGastos" hidden></div>
   </div>
 </section>
 
@@ -336,16 +337,16 @@ dialog::backdrop{background:rgba(5,25,28,.55)}
 
 <dialog id="cfg"><form class="dl" id="cf">
   <h2>Ajustes</h2>
-  <h3 style="margin:8px 0">Cartões de crédito</h3>
-  <p class="mut" style="margin:0 0 8px;font-size:14px">O dia de fechamento decide em qual fatura cada compra entra.</p>
-  <div id="cfCards"></div>
-  <h3 style="margin:18px 0 8px">Vale-alimentação</h3>
-  <div class="f" style="max-width:320px"><label for="cfVa">Dia em que o vale cai (o valor vale para o mês seguinte)</label><input id="cfVa" type="number" min="1" max="31"></div>
-  <h3 style="margin:18px 0 8px">Contas fixas e entradas que repetem todo mês</h3>
+  <h3 style="margin:8px 0">Contas fixas e entradas que repetem todo mês</h3>
   <p class="mut" style="margin:-4px 0 8px;font-size:14px">Ao salvar, o mês atual e os seguintes passam a ter exatamente estas contas: as novas entram, as alteradas mudam e as removidas saem. Não mudam: contas já marcadas como pagas, meses passados, contas que você apagou de um mês específico e valores que você editou à mão em um mês (por exemplo, um vale com retroativo).</p>
   <div class="fxl mut" style="font-size:12px"><span>Descrição</span><span>Valor</span><span>Pagamento</span><span>Dia</span><span></span></div>
   <div id="cfFix"></div>
   <button type="button" class="btn" id="cfAdd">+ Adicionar conta fixa</button>
+  <h3 style="margin:22px 0 8px">Cartões de crédito</h3>
+  <p class="mut" style="margin:0 0 8px;font-size:14px">O dia de fechamento decide em qual fatura cada compra entra.</p>
+  <div id="cfCards"></div>
+  <h3 style="margin:18px 0 8px">Vale-alimentação</h3>
+  <div class="f" style="max-width:320px"><label for="cfVa">Dia em que o vale cai (o valor vale para o mês seguinte)</label><input id="cfVa" type="number" min="1" max="31"></div>
   <h3 style="margin:22px 0 8px">Conta e dados</h3>
   <p class="mut" style="margin:0 0 10px;font-size:14px" id="cfWho"></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -407,7 +408,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* ---------- estado ---------- */
 let me=null,L=[],M=new Map(),cfg={cartoes:{},fixos:[]},nomes={},loaded=false;
 let outbox=store.get("nc_outbox",[]),flushing=false,online=navigator.onLine;
-let view="home",cur=thisYm,tab="resumo",lens="pag",kindF="",fCat="",hideFix=new Set(),open=new Set(store.get("ed_open2",[])),closed=new Set(store.get("ed_closed2",[]));
+let view="home",cur=thisYm,tab="lanc",lens="pag",kindF="",fCat="",hideFix=new Set(),open=new Set(store.get("ed_open2",[])),closed=new Set(store.get("ed_closed2",[]));
 let tipo="out",catTouched=false;
 
 /* ---------- conversões ---------- */
@@ -547,8 +548,9 @@ function renderMes(){const t=totals(cur);const fut=cur>thisYm;const ant=mName(ad
   $("mBar").innerHTML=bbar(t);
   $("mLeg").innerHTML=BLOCKS.map(([x,l,c])=>`<span><i class="dot" style="background:${c}"></i>${l} ${brl.format(t[x])}</span>`).join("")+`<span><i class="dot" style="background:rgba(255,255,255,.3)"></i>Sobra ${brl.format(Math.max(0,t.s))}</span>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
-  $("tResumo").hidden=tab!=="resumo";$("tLanc").hidden=tab!=="lanc";
-  if(tab==="resumo")renderResumo();else renderLanc()}
+  $("tResumo").hidden=tab!=="lanc";$("tLanc").hidden=tab!=="lanc";$("tGastos").hidden=tab!=="gastos";
+  if(tab==="lanc"){renderResumo();renderLanc()}else renderGastos()}
+function renderGastos(){$("tGastos").innerHTML=`<h3 class="serif" style="font-size:22px;margin:4px 0 4px">O consumo de ${esc(mName(cur))}</h3><p class="mut" style="margin:0 0 12px;font-size:14px">O que vocês compraram neste mês, pela data da compra, mesmo que só vá ser pago depois.</p>`+consumo(cur)}
 function catBars(es){const m=new Map();for(const e of es)m.set(e.c||"Outros",(m.get(e.c||"Outros")||0)+e.v);const tot=es.reduce((s,e)=>s+e.v,0)||1;const arr=[...m].sort((a,b)=>b[1]-a[1]);const mx=arr[0]?.[1]||1;
   return arr.length?`<ul class="cb">${arr.map(([c,v])=>`<li><span><i class="dot" style="background:${CCOL[c]||"#8a8f98"}"></i>${esc(c)}</span><span class="num">${brl.format(v)} <span class="mut">${Math.round(v/tot*100)}%</span></span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:${CCOL[c]||"#8a8f98"}"></i></span></li>`).join("")}</ul>`:`<p class="mut">Nada neste mês.</p>`}
 function payBars(es){const m=new Map();for(const e of es)m.set(e.g,(m.get(e.g)||0)+e.v);const arr=[...m].sort((a,b)=>b[1]-a[1]);const mx=arr[0]?.[1]||1;
@@ -579,10 +581,10 @@ function renderResumo(){const t=totals(cur);const es=entries(cur).filter(e=>e.t=
     <ul><li><span>Contas fixas</span><span class="num">${brl.format(sum(me_.filter(e=>kind(e)==="fixos")))}</span></li><li><span>Pix e débito do dia a dia</span><span class="num">${brl.format(sum(me_.filter(e=>kind(e)!=="fixos")))}</span></li></ul></button></div>`;
   h+=walletHtml(cur);
   if(cur===thisYm){const pf=proxFatura();h+=`<div class="nextc"><b>Já no cartão para ${esc(mName(pf.nx))}: <span class="num">${brl.format(pf.tot)}</span></b><br><span class="mut" style="font-size:14px">${brl.format(pf.novas)} de compras feitas agora, depois do fechamento, e ${brl.format(pf.tot-pf.novas)} de parcelas e assinaturas. Isso não sai da conta em ${esc(mName(cur))}: vai chegar nas faturas de ${esc(mName(pf.nx))}.</span></div>`}
-  h+=`<h3 class="serif" style="font-size:22px;margin:28px 0 4px">O consumo de ${esc(mName(cur))}</h3><p class="mut" style="margin:0 0 12px;font-size:14px">Um outro jeito de olhar: o que vocês compraram neste mês, mesmo que só vá ser pago depois.</p>`+consumo(cur);
+  h+=`<h3 class="serif" style="font-size:22px;margin:30px 0 4px" id="lancTop">Lançamentos de ${esc(mName(cur))}</h3>`;
   $("tResumo").innerHTML=h}
 $("tResumo").addEventListener("click",e=>{
-  const k=e.target.closest("[data-kind]");if(k){kindF=k.dataset.kind;tab="lanc";renderMes()}});
+  const k=e.target.closest("[data-kind]");if(k){kindF=k.dataset.kind;renderLanc();$("lancTop").scrollIntoView({behavior:"smooth",block:"start"})}});
 function rowsHtml(ge){return `<ul class="rows">${ge.map(e=>{const ip=itemPay(e);const pd=ip&&isPaid(e);return `<li tabindex="0" data-id="${esc(e.id)}"><span class="dt">${e.dt?esc(e.dt.slice(8,10)+"/"+e.dt.slice(5,7)):"—"}</span>
   <span class="ds">${esc(e.d)}${e.pt?`<span class="tag p">${esc(e.pn)}/${esc(e.pt)}</span>`:""}${kind(e)==="fixos"?`<span class="tag fx">fixa</span>`:""}${isVA(e)&&e.t==="in"?`<span class="tag">crédito</span>`:""}<span class="tag"><i class="dot" style="background:${CCOL[e.c]||"#8a8f98"};width:8px;height:8px"></i>${esc(e.c||"Sem categoria")}</span></span>
   <span class="who" title="${esc(whoName(e.por))}">${esc(whoName(e.por).slice(0,1).toUpperCase())}</span>
@@ -737,7 +739,7 @@ $("eDelS").onclick=()=>{const l=seriesNext(edE);del(l,`${l.length} parcelas apag
 /* ---------- ajustes ---------- */
 function fxRow(x,i){const out=x.t!=="in";return `<div class="fxl" data-t="${out?"out":"in"}" data-c="${esc(x.c||"")}" data-i="${i??""}"><input value="${esc(x.d)}" aria-label="Descrição"><input value="${esc(fmtV(+x.v||0))}" inputmode="decimal" aria-label="Valor"><select aria-label="Pagamento">${opts(out?GRP_OUT:GRP_IN,x.g)}</select><input type="number" min="1" max="31" value="${esc(x.dia||"")}" aria-label="Dia"><button type="button" class="ib" data-rm aria-label="Remover">×</button></div>`}
 $("cfgBtn").onclick=()=>{$("cfCards").innerHTML=GRP_OUT.filter(([g])=>isCard(g)).map(([g,n])=>`<div class="fxl" style="grid-template-columns:minmax(0,1fr) 120px 120px" data-g="${g}"><span>${esc(n.replace("Cartão ",""))}</span><label class="mut" style="font-size:13px">fecha <input type="number" min="1" max="31" value="${esc(cfg.cartoes[g].fecha)}" style="width:60px"></label><label class="mut" style="font-size:13px">vence <input type="number" min="1" max="31" value="${esc(cfg.cartoes[g].vence)}" style="width:60px"></label></div>`).join("");
-  $("cfFix").innerHTML=(cfg.fixos||[]).map((x,i)=>fxRow(x,i)).join("");$("cfVa").value=vaDia();$("cfWho").textContent=`Conectada como ${whoName(me)} (${me}).`;$("pwBox").hidden=true;$("cfg").showModal()};
+  $("cfFix").innerHTML=(cfg.fixos||[]).map((x,i)=>[x,i]).sort((a,b)=>(+b[0].v||0)-(+a[0].v||0)).map(([x,i])=>fxRow(x,i)).join("");$("cfVa").value=vaDia();$("cfWho").textContent=`Conectada como ${whoName(me)} (${me}).`;$("pwBox").hidden=true;$("cfg").showModal()};
 $("cfAdd").onclick=()=>{$("cfFix").insertAdjacentHTML("beforeend",fxRow({t:"out",g:"pix",d:"",v:0,c:""},null));$("cfFix").lastElementChild.querySelector("input").focus()};
 $("cfFix").addEventListener("click",e=>{if(e.target.closest("[data-rm]"))e.target.closest(".fxl").remove()});
 $("cfX").onclick=()=>$("cfg").close();
