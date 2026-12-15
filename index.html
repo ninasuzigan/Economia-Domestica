@@ -61,7 +61,8 @@ header{background:var(--pet);color:var(--on);position:sticky;top:0;z-index:5;pad
 header .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
 header .brand{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;background:none;border:0;color:inherit;padding:0;text-align:left}
 header .brand img{width:30px;height:30px;border-radius:8px;flex:none;object-fit:contain}
-header .brand b{font-family:Fraunces,serif;font-size:21px;font-weight:600}
+header .brand b{font-family:Fraunces,serif;font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1200px){header .brand b{font-size:18px}.sync span{display:none}header .hb{padding:0 10px}}
 header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--on)}
 .sync{font-size:12px;color:var(--onm);display:flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:#6fe0c4}.sync.off i{background:#ff9a85}
 .status{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--rule);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.status p{margin:0;flex:1 1 260px}
