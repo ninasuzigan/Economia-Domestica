@@ -249,6 +249,8 @@ header .hb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid rg
 <style>
 .cofig{position:relative;height:300px}.cofig>svg{position:absolute;inset:0;width:100%;height:100%}
 .ctab td,.ctab th{padding:10px}
+.sum.cof3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.sum.cof3{grid-template-columns:1fr 1fr}.sum.cof3>.hs:nth-child(3){grid-column:1/-1}.ctab td,.ctab th{padding:10px 6px}}
 .ct.cen th:not(:first-child),.ct.cen td:not(:first-child){text-align:center}
 .pastrow td{background:var(--soft)}.ct tr.exp td{padding:8px;background:var(--card)}
 @media(max-width:600px){table.stack tr.exp td::before{content:none}table.stack tr.exp td{justify-content:center}}
@@ -568,7 +570,7 @@ function renderMes(){const t=totals(cur);const fut=cur>thisYm;const ant=mName(ad
   $("sFatS").textContent=`compras de ${ant} e parcelas`;
   $("sSL").textContent=t.s<0?(fut||cur===thisYm?"Vai faltar":"Faltou"):(fut||cur===thisYm?"Vai sobrar":"Sobrou");
   $("sSaldo").textContent=brl.format(t.s);$("sSaldo").style.color=t.s<0?"#ffb3a3":"";
-  $("sRes").textContent="";
+  {const c=confs().filter(f=>f.ref<cur).pop();$("sRes").textContent=c&&cur>=thisYm?`Guardado previsto no fim do mês: ${brl.format(reservaAnc(cur))}`:""}
   $("mBar").innerHTML=bbar(t);
   $("mLeg").innerHTML="";
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
@@ -660,16 +662,19 @@ function lancarFixos(ym,quiet){act({k:"upL",rows:fixRows(ym)},true);act({k:"upM"
 const dataBR=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7)+"/"+String(d).slice(0,4):"";
 function difTxt(v){return Math.abs(v)<1?"bateu ✓":v>0?`${brl.format(v)} a mais que o previsto`:`${brl.format(-v)} a menos que o previsto`}
 let showPast=false;
-function renderCof(){const cs=confs();const c=cs[cs.length-1];const p=cs[cs.length-2];
+function renderCof(){const cs=confs();const c=cs[cs.length-1];const p=cs[cs.length-2];const nx=addM(thisYm,1);
   if(c){const d=p?r2(fTot(c)-fTot(p)):null;
-    $("cofTop").innerHTML=`<div class="sum" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    $("cofTop").innerHTML=`<div class="sum cof3">
       <div class="hs"><div class="l">Guardado agora</div><div class="v num">${brl.format(fTot(c))}</div><small>atualizado em ${esc(dataBR(c.data))}</small></div>
       <div class="hs"><div class="l">Desde a última vez</div><div class="v num" style="${d!=null&&d<0?"color:#ffb3a3":""}">${d==null?"—":(d>=0?"+":"−")+brl.format(Math.abs(d))}</div><small>${p?`em relação a ${esc(dataBR(p.data))}`:"primeira atualização"}</small></div>
+      ${nx>c.ref?`<div class="hs"><div class="l">Previsto para ${esc(mLabel(nx))}</div><div class="v num">${brl.format(reservaAnc(nx))}</div><small>guardado agora + sobra de ${esc(c.ref===addM(nx,-1)?mShort(nx):mShort(addM(c.ref,1))+" a "+mShort(nx))}</small></div>`:""}
     </div><button class="btn" type="button" id="cofNew">Atualizar saldo</button>`}
   else $("cofTop").innerHTML=`<p class="msub" style="margin:0 0 4px">Informe quanto vocês têm guardado hoje. Depois, atualize quando quiser.</p><button class="btn" type="button" id="cofNew">Atualizar saldo</button>`;
   $("cofNew").onclick=()=>openConf(null);
   let h="";
   if(c)h+=`<div class="panel" style="margin-top:18px"><h3 style="margin-bottom:6px">Onde está guardado</h3><ul class="clist">${(c.locais||[]).map(x=>`<li><span>${esc(x.nome||"Sem nome")}</span><b class="num">${brl.format(+x.valor||0)}</b></li>`).join("")}</ul></div>`;
+  if(c){const fut=allMonths().filter(k=>k>c.ref).sort();
+    if(fut.length)h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Previsão mês a mês</h3><p class="msub" style="margin:0 0 8px">A partir dos ${brl.format(fTot(c))} de ${esc(dataBR(c.data))}, somando a sobra prevista de cada mês.</p><table class="ct cen ctab"><thead><tr><th>Mês</th><th>Sobra prevista</th><th>Guardado previsto</th></tr></thead><tbody>${fut.map(k=>{const s=totals(k).s;return `<tr${k===thisYm?' style="font-weight:600"':""}><td>${esc(mShort(k))}</td><td class="num ${s<0?"out":"in"}">${s<0?"−":"+"}${brl.format(Math.abs(s))}</td><td class="num"><b>${brl.format(reservaAnc(k))}</b></td></tr>`}).join("")}</tbody></table></div>`}
   if(cs.length){const rows=cs.map((f,i)=>({f,d:i?r2(fTot(f)-fTot(cs[i-1])):null})).reverse();
     const recent=rows.filter(r=>String(r.f.data).slice(0,7)>=thisYm),old=rows.filter(r=>String(r.f.data).slice(0,7)<thisYm);
     const li=r=>`<li><button type="button" data-cf="${esc(r.f.id)}"><span>${esc(dataBR(r.f.data))}</span><span><b class="num">${brl.format(fTot(r.f))}</b> <span class="num ${r.d!=null&&r.d<0?"out":"in"}" style="font-size:13px;display:inline-block;min-width:92px;text-align:right">${r.d==null?"":(r.d>=0?"+":"−")+brl.format(Math.abs(r.d))}</span></span></button></li>`;
@@ -693,7 +698,7 @@ $("cnDel").onclick=()=>{const f=cnEdit;act({k:"delF",id:f.id});$("conf").close()
 $("cnf").addEventListener("submit",ev=>{ev.preventDefault();
   const locais=[...$("cnL").querySelectorAll(".fxl")].map(r=>{const[a,b]=r.querySelectorAll("input");return{nome:a.value.trim()||"Reserva",valor:parseV(b.value)||0}}).filter(x=>x.valor>0);
   if(!locais.length){msg("Informe o valor de pelo menos um lugar.");return}
-  const data=$("cnD").value||todayStr;const row={id:cnEdit?cnEdit.id:uuid(),ref:data.slice(0,7),data,locais,rendimento:0};
+  const data=$("cnD").value||todayStr;const ym0=data.slice(0,7);const row={id:cnEdit?cnEdit.id:uuid(),ref:+data.slice(8,10)<15?addM(ym0,-1):ym0,data,locais,rendimento:0};
   act({k:"upF",row});$("conf").close();msg(`Saldo atualizado: ${brl.format(fTot(row))}`)});
 
 /* ---------- compromissos futuros ---------- */
