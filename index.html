@@ -554,11 +554,12 @@ function renderHome(){const t=totals(thisYm);const pf=proxFatura();const nome=no
 function monthGrid(ks,rev){const years=[...new Set(ks.map(k=>k.slice(0,4)))];if(rev)years.reverse();
   return years.map(y=>{let ms=ks.filter(k=>k.startsWith(y));if(rev)ms=ms.reverse();const ys=ms.reduce((s,k)=>s+totals(k).s,0);
     return `<div class="yr"><h2>${y}</h2><span class="mut num">${ms.some(k=>k>=thisYm)?"sobra prevista":"sobrou"}: ${brl.format(ys)}</span></div><div class="mg">${ms.map(card).join("")}</div>`}).join("")}
-function card(k){const t=totals(k);const fut=k>thisYm;const pd=pendentes(k).length;
+function card(k){const t=totals(k);const fut=k>thisYm;const pd=pendentes(k).length;const c0=k>=thisYm?confs().filter(f=>f.ref<k).pop():null;const gp=c0?reservaAnc(k):null;
   let chip="";if(!fut&&pd)chip=`<span class="chip warn">${pd} a pagar</span>`;else if(fut)chip=`<span class="chip">previsto</span>`;if(t.o>t.i&&t.i)chip+=` <span class="chip bad">saiu mais do que entrou</span>`;
   return `<button class="mc ${k===thisYm?"cur":""} ${fut?"fut":""}" data-ym="${k}"><span class="n"><span>${esc(cap(mName(k)))}${k===thisYm?" · agora":""}</span><span>${k.slice(0,4)}</span></span>
     <span class="v num ${t.s<0?"out":""}">${brl.format(t.s)}</span>
-    <span class="kbar">${bbar(t)}</span>${chip?`<span>${chip}</span>`:""}</button>`}
+    <span class="kbar">${bbar(t)}</span>
+    <span class="io">entrou <span class="num">${brl.format(t.i)}</span><br>faturas <span class="num">${brl.format(t.fat)}</span> · gastos <span class="num">${brl.format(t.mes)}</span>${gp!=null?`<br>guardado previsto: <b class="num">${brl.format(gp)}</b>`:""}</span>${chip?`<span>${chip}</span>`:""}</button>`}
 $("homeMonths").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)goMes(b.dataset.ym)});
 function renderHist(){const ks=allMonths().filter(quitado);$("histMonths").innerHTML=ks.length?monthGrid(ks,true):`<div class="empty" style="margin-top:20px">Nenhum mês fechado e pago ainda.</div>`}
 $("histMonths").addEventListener("click",e=>{const b=e.target.closest("[data-ym]");if(b)goMes(b.dataset.ym)});
@@ -661,7 +662,7 @@ function lancarFixos(ym,quiet){act({k:"upL",rows:fixRows(ym)},true);act({k:"upM"
 /* ---------- cofrinho ---------- */
 const dataBR=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7)+"/"+String(d).slice(0,4):"";
 function difTxt(v){return Math.abs(v)<1?"bateu ✓":v>0?`${brl.format(v)} a mais que o previsto`:`${brl.format(-v)} a menos que o previsto`}
-let showPast=false;
+let showPast=false,showPastM=false;
 function renderCof(){const cs=confs();const c=cs[cs.length-1];const p=cs[cs.length-2];const nx=addM(thisYm,1);
   if(c){const d=p?r2(fTot(c)-fTot(p)):null;
     $("cofTop").innerHTML=`<div class="sum cof3">
@@ -673,14 +674,20 @@ function renderCof(){const cs=confs();const c=cs[cs.length-1];const p=cs[cs.leng
   $("cofNew").onclick=()=>openConf(null);
   let h="";
   if(c)h+=`<div class="panel" style="margin-top:18px"><h3 style="margin-bottom:6px">Onde está guardado</h3><ul class="clist">${(c.locais||[]).map(x=>`<li><span>${esc(x.nome||"Sem nome")}</span><b class="num">${brl.format(+x.valor||0)}</b></li>`).join("")}</ul></div>`;
-  if(c){const fut=allMonths().filter(k=>k>c.ref).sort();
-    if(fut.length)h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Previsão mês a mês</h3><p class="msub" style="margin:0 0 8px">A partir dos ${brl.format(fTot(c))} de ${esc(dataBR(c.data))}, somando a sobra prevista de cada mês.</p><table class="ct cen ctab"><thead><tr><th>Mês</th><th>Sobra prevista</th><th>Guardado previsto</th></tr></thead><tbody>${fut.map(k=>{const s=totals(k).s;return `<tr${k===thisYm?' style="font-weight:600"':""}><td>${esc(mShort(k))}</td><td class="num ${s<0?"out":"in"}">${s<0?"−":"+"}${brl.format(Math.abs(s))}</td><td class="num"><b>${brl.format(reservaAnc(k))}</b></td></tr>`}).join("")}</tbody></table></div>`}
+  if(c){const ms=allMonths().sort(),first=cs[0].ref;
+    const row=k=>{const s=totals(k).s,real=cs.filter(f=>f.ref===k).pop(),g=real?fTot(real):(k>=first?reservaAnc(k):null);
+      return `<tr${k===thisYm?' style="font-weight:600"':""}${k<thisYm?' class="pastrow"':""}><td>${esc(mShort(k))}</td><td class="num ${s<0?"out":"in"}">${s<0?"−":"+"}${brl.format(Math.abs(s))}</td><td class="num"><b>${g==null?"—":brl.format(g)}</b>${real?' <span class="in" title="saldo informado">✓</span>':""}</td></tr>`};
+    const past=ms.filter(k=>k<thisYm),now=ms.filter(k=>k>=thisYm);
+    h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Mês a mês</h3><p class="msub" style="margin:0 0 8px">✓ = saldo informado por você. Depois do último, o app soma a sobra prevista de cada mês.</p>
+      ${past.length?`<button type="button" class="linkbtn" id="cofPastM" style="margin:0 0 6px">${showPastM?"▴ Esconder meses anteriores":`▾ Mostrar os ${past.length} meses anteriores`}</button>`:""}
+      <table class="ct cen ctab"><thead><tr><th>Mês</th><th>Sobra</th><th>Guardado</th></tr></thead><tbody>${showPastM?past.map(row).join(""):""}${now.map(row).join("")}</tbody></table></div>`}
   if(cs.length){const rows=cs.map((f,i)=>({f,d:i?r2(fTot(f)-fTot(cs[i-1])):null})).reverse();
     const recent=rows.filter(r=>String(r.f.data).slice(0,7)>=thisYm),old=rows.filter(r=>String(r.f.data).slice(0,7)<thisYm);
     const li=r=>`<li><button type="button" data-cf="${esc(r.f.id)}"><span>${esc(dataBR(r.f.data))}</span><span><b class="num">${brl.format(fTot(r.f))}</b> <span class="num ${r.d!=null&&r.d<0?"out":"in"}" style="font-size:13px;display:inline-block;min-width:92px;text-align:right">${r.d==null?"":(r.d>=0?"+":"−")+brl.format(Math.abs(r.d))}</span></span></button></li>`;
     h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Histórico</h3><ul class="clist">${recent.map(li).join("")}${showPast?old.map(li).join(""):""}</ul>${old.length?`<button type="button" class="linkbtn" id="cofPast" style="margin-top:6px">${showPast?"▴ Esconder anteriores":`▾ Mostrar anteriores (${old.length})`}</button>`:""}</div>`}
   $("cofBody").innerHTML=h;
   $("cofBody").querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>openConf(F.find(f=>f.id===b.dataset.cf)));
+  if($("cofPastM"))$("cofPastM").onclick=()=>{showPastM=!showPastM;renderCof()};
   if($("cofPast"))$("cofPast").onclick=()=>{showPast=!showPast;renderCof()}}
 let cnEdit=null;
 function cnRow(x){return `<div class="fxl" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 44px"><input value="${esc(x.nome||"")}" placeholder="Ex.: Poupança" aria-label="Lugar"><input value="${x.valor!=null&&x.valor!==""?esc(fmtV(+x.valor)):""}" inputmode="decimal" placeholder="0,00" aria-label="Valor"><button type="button" class="ib" data-rm aria-label="Remover">×</button></div>`}
