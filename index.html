@@ -368,15 +368,11 @@ dialog::backdrop{background:rgba(5,25,28,.55)}
   <div class="act"><button type="button" class="btn" id="cfX">Cancelar</button><button type="submit" class="btn pri">Salvar ajustes</button></div>
 </form></dialog>
 <dialog id="conf"><form class="dl" id="cnf" autocomplete="off">
-  <h2>Saldo real</h2>
-  <div class="gr">
-    <div class="f"><label for="cnD">Data</label><input id="cnD" type="date" required></div>
-    <div class="f"><label for="cnR">Já com a sobra de</label><select id="cnR"></select></div>
-  </div>
+  <h2>Atualizar saldo</h2>
+  <div class="f" style="max-width:240px"><label for="cnD">Data</label><input id="cnD" type="date" required></div>
   <h3 style="margin:16px 0 8px">Onde está guardado</h3>
   <div id="cnL"></div>
   <button type="button" class="btn" id="cnAdd">+ Adicionar lugar</button>
-  <div class="f" style="margin-top:14px;max-width:280px"><label for="cnRend">Rendimentos desde a última conferência (opcional)</label><input id="cnRend" inputmode="decimal" placeholder="0,00"></div>
   <p class="dest" style="margin-top:14px">Total guardado: <b class="num" id="cnTot">R$ 0,00</b></p>
   <div class="act"><button type="button" class="btn del" id="cnDel" hidden>Apagar</button><button type="button" class="btn" id="cnX">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div>
 </form></dialog>
@@ -463,7 +459,7 @@ function avgDia(){const f=allMonths().filter(k=>k<thisYm&&entries(k).length);ret
 function sobraEst(k,t=totals(k)){if(k<=thisYm)return t.s;return r2(t.s-Math.max(0,avgDia()-t.k.dia))}
 function reserva(ym){let r=0;for(const k of allMonths())if(k<=ym)r+=totals(k).s;return r2(r)}
 const fTot=f=>r2((f.locais||[]).reduce((s,x)=>s+(+x.valor||0),0));
-const confs=()=>[...F].sort((a,b)=>a.ref.localeCompare(b.ref)||String(a.data).localeCompare(String(b.data)));
+const confs=()=>[...F].sort((a,b)=>String(a.data).localeCompare(String(b.data))||String(a.criado_em||"").localeCompare(String(b.criado_em||"")));
 function sobrasEntre(a,b){let s=0;for(const k of allMonths())if(k>a&&k<=b)s+=totals(k).s;return r2(s)}
 function confInfo(f){const cs=confs();const i=cs.findIndex(x=>x.id===f.id);const prev=i>0?cs[i-1]:null;
   const esperado=prev?r2(fTot(prev)+(+f.rendimento||0)+sobrasEntre(prev.ref,f.ref)):r2(reserva(f.ref)+(+f.rendimento||0));return{esperado,dif:r2(fTot(f)-esperado)}}
@@ -572,7 +568,7 @@ function renderMes(){const t=totals(cur);const fut=cur>thisYm;const ant=mName(ad
   $("sFatS").textContent=`compras de ${ant} e parcelas`;
   $("sSL").textContent=t.s<0?(fut||cur===thisYm?"Vai faltar":"Faltou"):(fut||cur===thisYm?"Vai sobrar":"Sobrou");
   $("sSaldo").textContent=brl.format(t.s);$("sSaldo").style.color=t.s<0?"#ffb3a3":"";
-  $("sRes").textContent=`Reserva${fut||cur===thisYm?" prevista":""}: ${brl.format(reservaAnc(cur))}`;
+  $("sRes").textContent="";
   $("mBar").innerHTML=bbar(t);
   $("mLeg").innerHTML="";
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
@@ -664,22 +660,20 @@ function lancarFixos(ym,quiet){act({k:"upL",rows:fixRows(ym)},true);act({k:"upM"
 const dataBR=d=>d?String(d).slice(8,10)+"/"+String(d).slice(5,7)+"/"+String(d).slice(0,4):"";
 function difTxt(v){return Math.abs(v)<1?"bateu ✓":v>0?`${brl.format(v)} a mais que o previsto`:`${brl.format(-v)} a menos que o previsto`}
 let showPast=false;
-function renderCof(){const cs=confs();const c=cs[cs.length-1];const nx=addM(thisYm,1);
-  if(c){const inf=confInfo(c);const d=inf.dif;
-    $("cofTop").innerHTML=`<div class="sum">
-      <div class="hs big"><div class="l">Guardado de verdade</div><div class="v num">${brl.format(fTot(c))}</div><small>informado em ${esc(dataBR(c.data))}</small></div>
-      <div class="hs"><div class="l">Pelas contas</div><div class="v num">${brl.format(inf.esperado)}</div><small>até a sobra de ${esc(mName(c.ref))}</small></div>
-      <div class="hs"><div class="l">Diferença</div><div class="v num" style="${Math.abs(d)<1?"":d<0?"color:#ffb3a3":""}">${Math.abs(d)<1?"bateu ✓":(d>0?"+":"−")+brl.format(Math.abs(d))}</div><small>${Math.abs(d)<1?"real igual às contas":d>0?"a mais que o previsto":"a menos que o previsto"}</small></div>
-    </div><button class="btn" type="button" id="cofNew">Informar saldo real</button>`}
-  else $("cofTop").innerHTML=`<div class="sum"><div class="hs big"><div class="l">Reserva pelas contas</div><div class="v num">${brl.format(reserva(thisYm))}</div><small>informe o saldo real para comparar</small></div></div><button class="btn" type="button" id="cofNew">Informar saldo real</button>`;
+function renderCof(){const cs=confs();const c=cs[cs.length-1];const p=cs[cs.length-2];
+  if(c){const d=p?r2(fTot(c)-fTot(p)):null;
+    $("cofTop").innerHTML=`<div class="sum" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="hs"><div class="l">Guardado agora</div><div class="v num">${brl.format(fTot(c))}</div><small>atualizado em ${esc(dataBR(c.data))}</small></div>
+      <div class="hs"><div class="l">Desde a última vez</div><div class="v num" style="${d!=null&&d<0?"color:#ffb3a3":""}">${d==null?"—":(d>=0?"+":"−")+brl.format(Math.abs(d))}</div><small>${p?`em relação a ${esc(dataBR(p.data))}`:"primeira atualização"}</small></div>
+    </div><button class="btn" type="button" id="cofNew">Atualizar saldo</button>`}
+  else $("cofTop").innerHTML=`<p class="msub" style="margin:0 0 4px">Informe quanto vocês têm guardado hoje. Depois, atualize quando quiser.</p><button class="btn" type="button" id="cofNew">Atualizar saldo</button>`;
   $("cofNew").onclick=()=>openConf(null);
-  let h=`<div class="panel" style="margin-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Previsão para ${esc(mLabel(nx))}</span><b class="num">${brl.format(reservaAnc(nx))}</b></div>`;
-  if(c)h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Onde está guardado</h3><ul class="clist">${(c.locais||[]).map(x=>`<li><span>${esc(x.nome||"Sem nome")}</span><b class="num">${brl.format(+x.valor||0)}</b></li>`).join("")}</ul></div>`;
-  if(cs.length)h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Conferências</h3><ul class="clist">${[...cs].reverse().map(f=>{const d=confInfo(f).dif;return `<li><button type="button" data-cf="${esc(f.id)}"><span>${esc(dataBR(f.data))} <span class="mut">· sobra de ${esc(mName(f.ref))}</span></span><span><b class="num">${brl.format(fTot(f))}</b> <span class="num ${Math.abs(d)<1||d>0?"in":"out"}" style="font-size:13px">${Math.abs(d)<1?"✓":(d>0?"+":"−")+brl.format(Math.abs(d))}</span></span></button></li>`}).join("")}</ul></div>`;
-  const ks=allMonths();const past=ks.filter(k=>k<thisYm),nowR=ks.filter(k=>k>=thisYm);
-  const tr=k=>{const s=totals(k).s;return `<tr${k<thisYm?' class="pastrow"':""}><td>${esc(cap(mLabel(k)))}${k===thisYm?' <span class="chip warn">agora</span>':""}</td><td class="num ${s<0?"out":"in"}">${s>0?"+":""}${brl.format(s)}</td><td class="num" style="font-weight:600">${brl.format(reservaAnc(k))}</td></tr>`};
-  const btn=past.length?`<tr class="exp"><td colspan="3" style="text-align:center"><button type="button" class="btn" id="cofPast" style="min-height:38px">${showPast?"▴ Esconder":"▾ Mostrar"} os ${past.length} meses anteriores</button></td></tr>`:"";
-  h+=`<h3 class="serif" style="margin:28px 0 8px;font-size:20px">Mês a mês</h3><table class="ct ctab cen"><thead><tr><th>Mês</th><th>Sobra</th><th>Reserva</th></tr></thead><tbody>${btn}${showPast?past.map(tr).join(""):""}${nowR.map(tr).join("")}</tbody></table>`;
+  let h="";
+  if(c)h+=`<div class="panel" style="margin-top:18px"><h3 style="margin-bottom:6px">Onde está guardado</h3><ul class="clist">${(c.locais||[]).map(x=>`<li><span>${esc(x.nome||"Sem nome")}</span><b class="num">${brl.format(+x.valor||0)}</b></li>`).join("")}</ul></div>`;
+  if(cs.length){const rows=cs.map((f,i)=>({f,d:i?r2(fTot(f)-fTot(cs[i-1])):null})).reverse();
+    const recent=rows.filter(r=>String(r.f.data).slice(0,7)>=thisYm),old=rows.filter(r=>String(r.f.data).slice(0,7)<thisYm);
+    const li=r=>`<li><button type="button" data-cf="${esc(r.f.id)}"><span>${esc(dataBR(r.f.data))}</span><span><b class="num">${brl.format(fTot(r.f))}</b> <span class="num ${r.d!=null&&r.d<0?"out":"in"}" style="font-size:13px;display:inline-block;min-width:92px;text-align:right">${r.d==null?"":(r.d>=0?"+":"−")+brl.format(Math.abs(r.d))}</span></span></button></li>`;
+    h+=`<div class="panel" style="margin-top:12px"><h3 style="margin-bottom:6px">Histórico</h3><ul class="clist">${recent.map(li).join("")}${showPast?old.map(li).join(""):""}</ul>${old.length?`<button type="button" class="linkbtn" id="cofPast" style="margin-top:6px">${showPast?"▴ Esconder anteriores":`▾ Mostrar anteriores (${old.length})`}</button>`:""}</div>`}
   $("cofBody").innerHTML=h;
   $("cofBody").querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>openConf(F.find(f=>f.id===b.dataset.cf)));
   if($("cofPast"))$("cofPast").onclick=()=>{showPast=!showPast;renderCof()}}
@@ -688,20 +682,19 @@ function cnRow(x){return `<div class="fxl" style="grid-template-columns:minmax(0
 function cnSum(){let s=0;$("cnL").querySelectorAll(".fxl").forEach(r=>{const v=parseV(r.querySelectorAll("input")[1].value);if(v>0)s+=v});$("cnTot").textContent=brl.format(r2(s))}
 function openConf(f){cnEdit=f;const last=confs().slice(-1)[0];const d=now.getDate();const defRef=d<15?addM(thisYm,-1):thisYm;
   $("cnD").value=f?f.data:todayStr;
-  const ms=[...new Set([...allMonths(),addM(thisYm,-1),thisYm])].filter(k=>k<=thisYm).sort().reverse();$("cnR").innerHTML=opts(ms.map(k=>[k,mLabel(k)]),f?f.ref:defRef);
   const loc=f?f.locais:(last?last.locais.map(x=>({nome:x.nome,valor:""})):[{nome:"Reserva",valor:""}]);
   $("cnL").innerHTML=(loc.length?loc:[{nome:"",valor:""}]).map(cnRow).join("");
-  $("cnRend").value=f&&f.rendimento?fmtV(f.rendimento):"";$("cnDel").hidden=!f;cnSum();$("conf").showModal()}
+  $("cnDel").hidden=!f;cnSum();$("conf").showModal()}
 $("cnAdd").onclick=()=>{$("cnL").insertAdjacentHTML("beforeend",cnRow({}));$("cnL").lastElementChild.querySelector("input").focus()};
 $("cnL").addEventListener("click",e=>{if(e.target.closest("[data-rm]")){e.target.closest(".fxl").remove();cnSum()}});
 $("cnL").addEventListener("input",cnSum);
 $("cnX").onclick=()=>$("conf").close();
-$("cnDel").onclick=()=>{const f=cnEdit;act({k:"delF",id:f.id});$("conf").close();msg("Conferência apagada.",()=>act({k:"upF",row:f}))};
+$("cnDel").onclick=()=>{const f=cnEdit;act({k:"delF",id:f.id});$("conf").close();msg("Atualização apagada.",()=>act({k:"upF",row:f}))};
 $("cnf").addEventListener("submit",ev=>{ev.preventDefault();
   const locais=[...$("cnL").querySelectorAll(".fxl")].map(r=>{const[a,b]=r.querySelectorAll("input");return{nome:a.value.trim()||"Reserva",valor:parseV(b.value)||0}}).filter(x=>x.valor>0);
   if(!locais.length){msg("Informe o valor de pelo menos um lugar.");return}
-  const row={id:cnEdit?cnEdit.id:uuid(),ref:$("cnR").value,data:$("cnD").value||todayStr,locais,rendimento:parseV($("cnRend").value)||0};
-  act({k:"upF",row});$("conf").close();const inf=confInfo(row);msg(`Saldo salvo: ${brl.format(fTot(row))} · ${difTxt(inf.dif)}`)});
+  const data=$("cnD").value||todayStr;const row={id:cnEdit?cnEdit.id:uuid(),ref:data.slice(0,7),data,locais,rendimento:0};
+  act({k:"upF",row});$("conf").close();msg(`Saldo atualizado: ${brl.format(fTot(row))}`)});
 
 /* ---------- compromissos futuros ---------- */
 function renderComp(){const ms=[];for(let i=0;i<12;i++)ms.push(addM(thisYm,i));
